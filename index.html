@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>フレイル予防ロジックの改修案 — Before / 中間報告FB / 改修案（藤田医大と検討中）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Meiryo UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
+    color: #1B224C; background: #F5F5F5; line-height: 1.7;
+    font-size: 12pt;
+  }
+
+  /* ヘッダー */
+  .page-header {
+    background: linear-gradient(135deg, #1B224C 0%, #2E75B6 100%);
+    color: #fff; padding: 70px 40px 56px; text-align: center;
+  }
+  .page-header h1 { font-size: 38pt; margin-bottom: 14px; letter-spacing: 0.02em; }
+  .page-header .subtitle { font-size: 16pt; color: #FFD966; font-weight: 600; }
+  .page-header .meta { font-size: 11pt; margin-top: 24px; opacity: 0.8; }
+
+  /* セクション共通 */
+  .section {
+    max-width: 1480px; margin: 0 auto; padding: 70px 40px;
+  }
+  .section-label {
+    display: inline-block; padding: 8px 22px; border-radius: 24px;
+    font-size: 12pt; font-weight: bold; letter-spacing: 0.08em; margin-bottom: 20px;
+  }
+  .section h2 {
+    font-size: 30pt; margin-bottom: 10px; line-height: 1.3; font-weight: bold;
+  }
+  .section h2 .marker { font-size: 18pt; font-weight: normal; }
+  .section .h2-sub {
+    font-size: 13pt; color: #595959; margin-bottom: 36px; line-height: 1.6;
+  }
+
+  /* BEFORE セクション */
+  .before-section { background: #FAFAFA; border-top: 4px solid #7F7F7F; }
+  .before-section .section-label { background: #7F7F7F; color: #fff; }
+  .before-section h2 { color: #595959; }
+  .before-section h2 .marker { color: #C00000; }
+
+  /* FEEDBACK セクション（トーンダウン版） */
+  .feedback-section {
+    background: #FAFAFA; border-top: 4px solid #A88A4D; padding-top: 40px; padding-bottom: 40px;
+  }
+  .feedback-section .section-label { background: #A88A4D; color: #fff; }
+  .feedback-section h2 { color: #595959; }
+
+  /* AFTER セクション（トーンダウン版） */
+  .after-section {
+    background: #fff; border-top: 4px solid #2E75B6;
+  }
+  .after-section .section-label { background: #2E75B6; color: #fff; }
+  .after-section h2 { color: #2E75B6; }
+  .after-section h2 .marker { color: #2E75B6; font-weight:normal; font-size:18pt; }
+
+  /* フローレイアウト */
+  .flow-container {
+    display: grid;
+    grid-template-columns: 1fr 30px 1fr 30px 1.4fr 30px 1fr 30px 1fr;
+    gap: 0; align-items: stretch;
+    margin-top: 30px;
+  }
+  .flow-step {
+    background: #fff; padding: 22px 18px; text-align: center;
+    border: 1.5px solid #BFBFBF; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .flow-arrow {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24pt; color: #BFBFBF;
+  }
+  .flow-step img {
+    width: 100%; max-width: 180px; height: 140px; object-fit: contain;
+    margin-bottom: 10px; background: #FAFAFA; border-radius: 4px;
+  }
+  .flow-step .icon-large {
+    font-size: 52pt; line-height: 1; margin-bottom: 10px;
+  }
+  .flow-step .step-title {
+    font-size: 14pt; font-weight: bold; margin-bottom: 8px; line-height: 1.3;
+  }
+  .flow-step .step-detail {
+    font-size: 10.5pt; color: #595959; line-height: 1.5;
+  }
+
+  /* AFTERで3層モデル強調（青基調に変更） */
+  .flow-step.core {
+    background: #EAF1F9; border: 2.5px solid #2E75B6;
+    box-shadow: 0 4px 16px rgba(46,117,182,0.25);
+    transform: scale(1.04);
+  }
+  .flow-step.core .step-title { color: #1B224C; }
+  .flow-step.core .icon-large { color: #2E75B6; }
+  .after-section .flow-arrow { color: #2E75B6; }
+
+  /* キャッチコピーボックス */
+  .catch-box {
+    background: #fff; border-left: 5px solid #2E75B6;
+    padding: 24px 30px; margin-top: 36px; font-size: 15pt; line-height: 1.7;
+  }
+  .before-section .catch-box { border-left-color: #7F7F7F; }
+  .feedback-section .catch-box { border-left-color: #A88A4D; background: #fff; }
+  .after-section .catch-box { border-left-color: #2E75B6; background: #F5F9FC; }
+  .catch-box .catch-title {
+    font-weight: bold; font-size: 12pt; color: #7F7F7F; margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .catch-box .catch-sub {
+    font-size: 11pt; color: #7F7F7F; margin-top: 12px; line-height: 1.6;
+  }
+
+  /* FB論点カード（トーンダウン版・階層強化） */
+  .fb-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    margin-top: 30px;
+  }
+  .fb-card {
+    background: #fff; padding: 18px 20px; border-radius: 8px;
+    border-left: 4px solid #BFBFBF; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .fb-card.critical {
+    border-left: 6px solid #B85450;
+    background: #fff;
+    grid-column: span 2;
+    padding: 24px 28px;
+  }
+  .fb-card .fb-num {
+    display: inline-block; background: #7F7F7F; color: #fff;
+    padding: 3px 10px; border-radius: 4px; font-size: 11pt; font-weight: bold;
+    margin-right: 10px;
+  }
+  .fb-card.critical .fb-num { background: #B85450; font-size: 12pt; }
+  .fb-card .fb-title { font-size: 12.5pt; font-weight: bold; line-height: 1.4; color:#1B224C; }
+  .fb-card.critical .fb-title { font-size: 17pt; color: #1B224C; line-height: 1.4; }
+  .fb-card .fb-detail { font-size: 10.5pt; color: #595959; margin-top: 8px; line-height: 1.6; }
+  .fb-card.critical .fb-detail { font-size: 12pt; margin-top: 12px; }
+  .fb-card.critical .fb-detail strong { color: #B85450; }
+
+  /* 3層モデル詳細ボックス（青基調・階層強化） */
+  .three-layer {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+    margin-top: 36px;
+  }
+  .layer {
+    background: #EAF1F9; border: 2px solid #2E75B6; border-radius: 8px;
+    padding: 24px 22px;
+  }
+  .layer-num {
+    display: inline-block; background: #2E75B6; color: #fff;
+    padding: 5px 14px; font-size: 12pt; font-weight: bold;
+    border-radius: 4px; margin-bottom: 12px;
+  }
+  .layer-title { font-size: 16pt; font-weight: bold; color: #1B224C; margin-bottom: 10px; }
+  .layer-question {
+    font-style: italic; color: #595959; font-size: 11.5pt; margin-bottom: 14px;
+    padding-bottom: 12px; border-bottom: 1px dashed #BFBFBF;
+  }
+  .layer-body { font-size: 11pt; line-height: 1.7; }
+  .layer-body strong { color: #2E75B6; }
+  .layer-source {
+    font-size: 9.5pt; color: #7F7F7F; margin-top: 14px;
+    border-top: 1px dashed #BFBFBF; padding-top: 10px;
+  }
+
+  /* 比較表 */
+  .comparison-section { background: #1B224C; color: #fff; padding: 70px 40px; }
+  .comparison-section h2 { color: #FFD966; }
+  .comparison-table {
+    width: 100%; max-width: 1200px; margin: 36px auto 0;
+    border-collapse: collapse; background: rgba(255,255,255,0.05);
+  }
+  .comparison-table th, .comparison-table td {
+    padding: 16px 20px; border: 1px solid rgba(255,255,255,0.2);
+    text-align: left; vertical-align: top;
+  }
+  .comparison-table th {
+    background: rgba(0,0,0,0.3); font-size: 13pt;
+  }
+  .comparison-table th.before-col { color: #BFBFBF; }
+  .comparison-table th.after-col { color: #FFD966; }
+  .comparison-table td.aspect { background: rgba(255,255,255,0.08); font-weight: bold; font-size:12pt; }
+  .comparison-table .before-cell { font-size: 11pt; color: #DDD; line-height:1.6; }
+  .comparison-table .after-cell { font-size: 11pt; color: #fff; line-height:1.6; }
+  .comparison-table .after-cell strong { color: #FFD966; }
+
+  /* イメージギャラリー */
+  .image-gallery {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-top: 30px;
+  }
+  .image-gallery .img-card {
+    background: #fff; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display: flex; flex-direction: column;
+  }
+  .image-gallery .img-card img {
+    width: 100%; height: 360px; object-fit: contain;
+    padding: 16px; background: #FAFAFA; display: block;
+    box-sizing: border-box;
+  }
+  .image-gallery .img-caption {
+    padding: 12px 14px; font-size: 10pt; color: #1B224C;
+    text-align: center; font-weight: 600;
+    border-top: 1px solid #EEE; background: #fff;
+  }
+
+  /* 次アクション */
+  .next-section {
+    background: #fff; padding: 70px 40px; border-top: 4px solid #2E75B6;
+  }
+  .next-section h2 { color: #2E75B6; }
+  .next-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 36px;
+  }
+  .next-card {
+    background: #EAF1F9; padding: 28px 24px; border-radius: 8px;
+    border-top: 4px solid #2E75B6;
+  }
+  .next-card .next-date {
+    font-size: 12pt; font-weight: bold; color: #2E75B6; margin-bottom: 8px;
+  }
+  .next-card .next-title { font-size: 16pt; font-weight: bold; margin-bottom: 14px; line-height: 1.3; }
+  .next-card .next-detail { font-size: 11.5pt; color: #595959; line-height: 1.7; }
+
+  /* フッター */
+  .page-footer {
+    background: #1B224C; color: #fff; padding: 30px 40px; text-align: center;
+    font-size: 10pt;
+  }
+  .page-footer a { color: #FFD966; text-decoration: none; }
+
+  /* 中間のFBアロー（セクション間） */
+  .section-bridge {
+    text-align: center; padding: 30px 0; background: #FAFAFA;
+  }
+  .section-bridge .bridge-arrow {
+    font-size: 36pt; color: #A88A4D; line-height: 1;
+  }
+  .section-bridge .bridge-text {
+    font-size: 14pt; color: #A88A4D; font-weight: bold; margin-top: 6px;
+  }
+
+  /* スコープ外バー */
+  .scope-out {
+    background: #F2F2F2; padding: 14px 20px; margin-top: 24px;
+    font-size: 10pt; border-left: 4px solid #7F7F7F; color: #595959;
+  }
+
+  /* 評価項目グリッド（5項目+歩行能力・階層強化） */
+  .eval-section-title {
+    margin-top: 60px; padding-bottom: 12px;
+    border-bottom: 2px solid #BFBFBF;
+  }
+  .eval-section-title h3 {
+    font-size: 22pt; color: #1B224C; margin-bottom: 8px;
+  }
+  .eval-section-title .eval-meta { font-size: 12pt; color: #595959; line-height: 1.6; }
+  .eval-section-title .joint-badge {
+    display: inline-block; background: #C5E0B4; color: #1B224C;
+    padding: 5px 14px; border-radius: 4px; font-size: 11pt;
+    font-weight: bold; margin-left: 10px; vertical-align: middle;
+  }
+  .eval-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    margin-top: 30px;
+  }
+  .eval-card {
+    background: #fff; padding: 24px 22px; border-radius: 8px;
+    border: 1.5px solid #BFBFBF; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    display: flex; flex-direction: column;
+  }
+  .eval-card .eval-icon {
+    font-size: 36pt; line-height: 1; margin-bottom: 10px;
+  }
+  .eval-card .eval-category {
+    font-size: 16pt; font-weight: bold; color: #2E75B6;
+    margin-bottom: 6px;
+  }
+  .eval-card .eval-test {
+    font-size: 14pt; font-weight: bold; color: #1B224C;
+    margin-bottom: 14px; padding-bottom: 12px;
+    border-bottom: 1px dashed #BFBFBF;
+    line-height: 1.3;
+  }
+  .eval-card .eval-output {
+    font-size: 11pt; color: #1B224C; line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .eval-card .eval-output strong { color: #2E75B6; }
+  .eval-card .eval-data {
+    margin-top: auto;
+    font-size: 10.5pt; color: #548235;
+    background: #F2F8EC; padding: 10px 14px; border-radius: 4px;
+    border-left: 3px solid #C5E0B4;
+  }
+  .eval-card .eval-data strong { color: #548235; }
+  .eval-card.walking {
+    border: 1.5px solid #2E75B6; background: #F5F9FC;
+  }
+
+  /* BEFOREフロー専用: 警告ステップ（トーンダウン版） */
+  .flow-step.missing {
+    background: #FAFAFA;
+    border: 2px dashed #A0A0A0;
+    box-shadow: none;
+  }
+  .flow-step.missing .step-title { color: #595959; }
+  .flow-step.missing .icon-large { color: #B85450; }
+  .flow-step .step-warning {
+    margin-top: 10px; padding: 4px 8px;
+    background: #F5F5F5; border-left: 3px solid #A0A0A0;
+    font-size: 8.5pt; color: #595959; font-weight: 600;
+    line-height: 1.3; text-align: left;
+  }
+
+  /* 問題提起バナー（BEFOREフロー前後・トーンダウン版・階層強化） */
+  .problem-banner {
+    margin: 28px 0 0; padding: 20px 28px;
+    background: #FAFAFA; border-left: 4px solid #A88A4D;
+    font-size: 13pt; line-height: 1.7; color: #1B224C;
+  }
+  .problem-banner strong { color: #1B224C; }
+  .problem-banner .pb-title {
+    font-size: 11pt; color: #A88A4D; font-weight: bold;
+    letter-spacing: 0.08em; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .problem-banner .marker-key {
+    color: #B85450; font-weight: bold;
+  }
+
+  /* 6ステップ用のフローコンテナ（旧BEFORE用、現在は未使用） */
+  .flow-container.six-steps {
+    grid-template-columns: 1fr 24px 1fr 24px 1.15fr 24px 1.05fr 24px 1.1fr 24px 0.9fr;
+  }
+  .flow-container.six-steps .flow-step {
+    padding: 18px 12px;
+  }
+  .flow-container.six-steps .flow-step .icon-large {
+    font-size: 36pt;
+  }
+  .flow-container.six-steps .flow-step .step-title {
+    font-size: 11pt;
+  }
+  .flow-container.six-steps .flow-step .step-detail {
+    font-size: 9pt;
+  }
+  .flow-container.six-steps .flow-step img {
+    max-width: 130px; height: 110px;
+  }
+
+  /* 7ステップ用のフローコンテナ（新BEFORE: 評価を歩行/運動に分割・大型化） */
+  .flow-container.seven-steps {
+    grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr 22px 0.95fr;
+    margin-top: 36px;
+  }
+  .flow-container.seven-steps .flow-step {
+    padding: 22px 14px;
+  }
+  .flow-container.seven-steps .flow-step .icon-large {
+    font-size: 40pt; margin-bottom: 12px;
+  }
+  .flow-container.seven-steps .flow-step .step-title {
+    font-size: 13pt; line-height: 1.3; margin-bottom: 10px;
+  }
+  .flow-container.seven-steps .flow-step .step-detail {
+    font-size: 10.5pt; line-height: 1.55;
+  }
+  .flow-container.seven-steps .flow-step img {
+    max-width: 140px; height: 115px;
+  }
+  .flow-container.seven-steps .flow-arrow {
+    font-size: 22pt;
+  }
+  .flow-container.seven-steps .flow-step .step-warning {
+    font-size: 9pt; padding: 5px 10px; margin-top: 10px;
+    line-height: 1.4;
+  }
+  .flow-container.seven-steps .flow-step.missing .step-detail {
+    font-size: 11.5pt;
+  }
+
+  /* 8ステップ用のフローコンテナ（新AFTER: BEFOREとの変化を視覚化） */
+  .flow-container.eight-steps {
+    grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1fr 18px 1.05fr 18px 1fr 18px 0.9fr;
+    margin-top: 36px;
+  }
+  .flow-container.eight-steps .flow-step {
+    padding: 16px 10px;
+  }
+  .flow-container.eight-steps .flow-step .icon-large {
+    font-size: 32pt; margin-bottom: 8px;
+  }
+  .flow-container.eight-steps .flow-step .step-title {
+    font-size: 11.5pt; line-height: 1.3; margin-bottom: 8px;
+  }
+  .flow-container.eight-steps .flow-step .step-detail {
+    font-size: 9.5pt; line-height: 1.5;
+  }
+  .flow-container.eight-steps .flow-step img {
+    max-width: 110px; height: 95px;
+  }
+  .flow-container.eight-steps .flow-arrow {
+    font-size: 18pt;
+  }
+
+  /* 変化マーク（NEW/進化/維持） */
+  .change-tag {
+    display: inline-block; font-size: 9pt; font-weight: bold;
+    padding: 3px 8px; border-radius: 3px; margin-bottom: 8px;
+    letter-spacing: 0.03em;
+  }
+  .change-tag.new {
+    background: #C5E0B4; color: #1B4D2E;
+  }
+  .change-tag.evolved {
+    background: #FFE699; color: #7F5E00;
+  }
+  .change-tag.kept {
+    background: #E7E6E6; color: #595959;
+  }
+
+  /* ============ ケーススタディセクション ============ */
+  .case-section {
+    background: #fff; padding: 70px 40px; border-top: 4px solid #2E75B6;
+  }
+  .case-section h2 { color: #2E75B6; }
+
+  /* ペルソナカード */
+  .persona-card {
+    background: linear-gradient(135deg, #EAF1F9 0%, #F5F9FC 100%);
+    padding: 30px 36px; border-radius: 8px; margin-top: 30px;
+    display: grid; grid-template-columns: 130px 1.5fr 2fr; gap: 30px;
+    align-items: center;
+  }
+  .persona-icon { font-size: 80pt; text-align: center; line-height: 1; }
+  .persona-info h3 { font-size: 22pt; margin-bottom: 10px; color: #1B224C; }
+  .persona-info .persona-attr {
+    font-size: 12pt; color: #595959; line-height: 1.7;
+  }
+  .persona-info .persona-attr strong { color: #1B224C; }
+  .persona-issue {
+    background: #fff; padding: 18px 22px; border-radius: 6px;
+    border-left: 4px solid #B85450; font-size: 11.5pt; line-height: 1.7;
+  }
+  .persona-issue .issue-title {
+    font-size: 10pt; color: #B85450; font-weight: bold;
+    margin-bottom: 8px; letter-spacing: 0.05em;
+  }
+
+  /* ケース タイムライン */
+  .case-timeline {
+    margin-top: 40px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .case-step {
+    display: grid; grid-template-columns: 90px 1fr; gap: 24px;
+    background: #FAFAFA; padding: 20px 28px;
+    border-left: 5px solid #2E75B6;
+    border-radius: 4px;
+    align-items: start;
+  }
+  .case-step.is-new { border-left-color: #548235; background: #F2F8EC; }
+  .case-step.is-evolved { border-left-color: #BF8F00; background: #FFFDF5; }
+  .case-step.is-kept { border-left-color: #7F7F7F; background: #FAFAFA; }
+  .case-step .step-num-area {
+    text-align: center;
+  }
+  .case-step .step-num-area .step-emoji {
+    font-size: 36pt; line-height: 1; display: block;
+  }
+  .case-step .step-num-area .step-no {
+    font-size: 11pt; font-weight: bold; color: #2E75B6;
+    margin-top: 4px;
+  }
+  .case-step.is-new .step-num-area .step-no { color: #548235; }
+  .case-step.is-evolved .step-num-area .step-no { color: #BF8F00; }
+  .case-step .step-content h4 {
+    font-size: 15pt; margin-bottom: 10px; color: #1B224C;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .case-step .step-content .step-action {
+    font-size: 11pt; color: #595959; line-height: 1.6;
+    margin-bottom: 12px;
+  }
+  .case-step .step-content .step-data {
+    background: #fff; padding: 12px 16px; border-radius: 4px;
+    font-size: 10.5pt; line-height: 1.7; color: #1B224C;
+    border: 1px dashed #BFBFBF;
+  }
+  .case-step .step-content .step-data strong { color: #2E75B6; }
+  .case-step .step-content .step-data .data-result {
+    color: #B85450; font-weight: bold;
+  }
+  .case-step.is-new .step-content .step-data strong { color: #548235; }
+  .case-step .step-content .step-judgment {
+    margin-top: 10px; padding: 10px 14px;
+    background: #1B224C; color: #fff; border-radius: 4px;
+    font-size: 11pt; font-weight: 600; line-height: 1.5;
+  }
+
+  /* 12週後の結果 */
+  .case-result {
+    margin-top: 36px; background: linear-gradient(135deg, #1B224C 0%, #2E75B6 100%);
+    color: #fff; padding: 36px 40px; border-radius: 8px;
+  }
+  .case-result h3 {
+    font-size: 22pt; color: #FFD966; margin-bottom: 8px;
+  }
+  .case-result .result-sub {
+    font-size: 12pt; opacity: 0.85; margin-bottom: 24px;
+  }
+  .result-metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+  }
+  .result-metric {
+    background: rgba(255,255,255,0.1); padding: 18px 22px; border-radius: 6px;
+  }
+  .result-metric .metric-label {
+    font-size: 10pt; color: #BFBFBF; margin-bottom: 6px;
+  }
+  .result-metric .metric-value {
+    font-size: 14pt; font-weight: bold; line-height: 1.4;
+  }
+  .result-metric .metric-arrow {
+    color: #FFD966; font-size: 16pt; margin: 0 6px;
+  }
+  .result-quote {
+    margin-top: 24px; padding: 18px 24px;
+    background: rgba(255,255,255,0.08); border-left: 4px solid #FFD966;
+    font-size: 14pt; font-style: italic; line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ ヘッダー ============ -->
+<div class="page-header">
+  <h1>ardi × フレイル予防ロジックの改修案</h1>
+  <div class="subtitle">中間報告でいただいた指摘を踏まえ、藤田医科大学の先生方と一緒に詰めていきたい改修の方向性</div>
+  <div class="meta">2026年4月27日 中間報告 → 5月8日 FB受領 → 5月25日 v2構築 → 6月5日 藤田医大の先生方へご共有予定 → <strong>6月12日 ステージゲート審査書類提出</strong></div>
+</div>
+
+<!-- ============ BEFORE セクション ============ -->
+<section class="section before-section">
+  <span class="section-label">BEFORE</span>
+  <h2>中間報告時点（2026年4月27日提出版）<span class="marker">— 直線的な評価→提案ロジック</span></h2>
+  <div class="h2-sub">ardiが計測したデータをアルゴリズムで分析し、フィットネスメニューを提案 → 継続意欲を高めるという一気通貫モデル</div>
+
+  <!-- 藤田医大と共有済の全体像（プロジェクト申請時） -->
+  <div style="margin-top:24px; padding:24px 30px; background:#fff; border:2px solid #C5E0B4; border-radius:6px;">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+      <span style="background:#C5E0B4; color:#1B4D2E; padding:5px 14px; border-radius:4px; font-size:11pt; font-weight:bold;">✅ 藤田医大の先生方と共有済</span>
+      <div style="font-size:13pt; font-weight:bold; color:#1B224C;">NEDO SBIR プロジェクト申請時（2025年9月）に先生方と共通認識を取った全体像</div>
+    </div>
+    <div style="text-align:center; margin: 12px 0;">
+      <img src="images/fujita_shared_diagram.png" alt="藤田医大と共有済の全体像（プロジェクト申請時）" style="max-width:100%; height:auto; border:1px solid #E0E0E0; border-radius:4px;">
+    </div>
+    <div style="font-size:11pt; color:#595959; line-height:1.7; margin-top:14px;">
+      上図は<strong>NEDO SBIR プロジェクト申請時（2025年9月）に藤田医大の先生方にご共有し、共通認識を取った</strong>ardiの全体フロー。フィットネス動作・歩行を起点に、インソールセンサー → 独自アルゴリズム → 可視化・提案 → 継続意欲増、というシンプルな流れ。中間報告（2026年4月）でもこの全体像をベースに進捗報告を行った。<br>
+      → このフローを<strong>下記の7ステップに分解</strong>すると、中間報告でいただいた指摘箇所（安全チェック不在・対象者明確化不足など）が見えてくる。
+    </div>
+  </div>
+
+  <!-- 問題提起バナー（フロー上部） -->
+  <div class="problem-banner">
+    <div class="pb-title">⚠ 上記フローを分解して見えてきた構造的な課題</div>
+    <strong>① 安全チェック（スクリーニング）の手順が示せていない</strong>（既往・服薬・運動できる状態かの確認フローが明示されていない）
+    <strong>② 対象者の切り分けが明示されていない</strong>（運動経験や体力レベル別の対応方針が未整理）　— 歩行評価と運動評価は実施しているが、<strong>評価結果がどう運動プログラムに反映されるかの手順</strong>が示せていなかった
+  </div>
+
+  <!-- ビフォア フロー（7ステップ：歩行評価と運動評価を分離・警告マーク入り） -->
+  <div class="flow-container seven-steps">
+    <!-- ① 利用者 -->
+    <div class="flow-step">
+      <div class="icon-large">👤</div>
+      <div class="step-title">① 利用者</div>
+      <div class="step-detail">高齢者がフィットネスを実施</div>
+      <div class="step-warning">⚠ 対象者がはっきりしない<br>運動経験・体力の違いを区別なし</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ② スクリーニング不在 -->
+    <div class="flow-step missing">
+      <div class="icon-large">⚠</div>
+      <div class="step-title">② 安全チェック</div>
+      <div class="step-detail" style="color:#B85450; font-weight:bold;">不十分／実質不在</div>
+      <div class="step-warning">既往・服薬・運動できる<br>状態かの確認なし</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ③ 歩行評価【無意識】 -->
+    <div class="flow-step">
+      <div class="icon-large">🚶</div>
+      <div class="step-title">③ 歩行評価【無意識】</div>
+      <div class="step-detail">歩行速度・歩幅・足圧分布など<br><span style="background:#C5E0B4; padding:1px 5px; font-size:7.5pt;">✅ 共同設計済</span></div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ④ 運動評価【意識的】 -->
+    <div class="flow-step">
+      <div class="icon-large">🏋️</div>
+      <div class="step-title">④ 運動評価【意識的】</div>
+      <div class="step-detail">5項目テスト + 10m歩行<br><span style="background:#C5E0B4; padding:1px 5px; font-size:7.5pt;">✅ 共同設計済</span></div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑤ ardi共通アルゴリズム -->
+    <div class="flow-step">
+      <div class="icon-large">⚙️</div>
+      <div class="step-title">⑤ ardi共通<br>アルゴリズム</div>
+      <div class="step-detail">動作検出・<br>歩行特徴抽出<br>→ <strong style="color:#C00000;">直結変換</strong></div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑥ 運動プログラム提案 -->
+    <div class="flow-step">
+      <img src="images/ui_fitness_dashboard.png" alt="フィットネスダッシュボード">
+      <div class="step-title">⑥ 運動プログラム提案</div>
+      <div class="step-detail">可視化・メニュー・AIコーチ</div>
+      <div class="step-warning">⚠ 評価との繋がりや<br>カスタマイズ手順が<br>示せていなかった</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑦ 継続意欲 -->
+    <div class="flow-step">
+      <div class="icon-large">🔥</div>
+      <div class="step-title">⑦ 継続意欲</div>
+      <div class="step-detail">継続意欲の<br>向上を目指す</div>
+    </div>
+  </div>
+
+  <!-- 問題提起バナー（フロー下部） -->
+  <div class="problem-banner">
+    <div class="pb-title">▶ 構造の特徴</div>
+    歩行評価・運動評価は<strong>藤田医大の先生方と共同設計済</strong>で評価工程自体は機能していた。配慮自体は内部的に行っていたものの、<strong>「②安全チェック → ③④評価 → ⑤共通アルゴリズム → ⑥運動プログラム提案」</strong>と続くフローの中で、<strong>対象者ごとの切り分けや安全への配慮の手順が外部に示せていなかった</strong>。これが中間報告での最重要指摘<span class="marker-key">「評価結果から運動プログラムへの繋ぎ方が不透明」</span>として返ってきた
+  </div>
+
+  <!-- BEFORE UIギャラリー -->
+  <div class="image-gallery">
+    <div class="img-card">
+      <img src="images/ui_home.png" alt="ホーム画面">
+      <div class="img-caption">ホーム画面</div>
+    </div>
+    <div class="img-card">
+      <img src="images/ui_walking_dashboard.png" alt="歩行ダッシュボード">
+      <div class="img-caption">歩行ダッシュボード</div>
+    </div>
+    <div class="img-card">
+      <img src="images/ui_fitness_test.png" alt="フィットネステスト">
+      <div class="img-caption">フィットネステスト</div>
+    </div>
+    <div class="img-card">
+      <img src="images/ui_exercise_detail.png" alt="エクササイズ詳細">
+      <div class="img-caption">エクササイズ詳細</div>
+    </div>
+  </div>
+
+  <!-- ============ 評価項目（5項目+歩行能力） ============ -->
+  <div class="eval-section-title">
+    <h3>運動評価項目 — 5項目 + 歩行能力<span class="joint-badge">✅ 藤田医大と共同設計済</span></h3>
+    <div class="eval-meta">中間報告時点で動作テスト・analyzer実装・健常者テストデータ取得まで完了済（NEDO公募フェーズ１達成目標「評価方法の定義」は既に始動）</div>
+  </div>
+
+  <div class="eval-grid">
+    <!-- パワー -->
+    <div class="eval-card">
+      <div class="eval-icon">💥</div>
+      <div class="eval-category">① パワー</div>
+      <div class="eval-test">5回立ち上がりテスト</div>
+      <div class="eval-output"><strong>ardi出力</strong>: 立ち上がり回数・所要時間・動作速度</div>
+      <div class="eval-data"><strong>健常者データ取得済</strong>　完了8回/14.85s、9回/16.73s</div>
+    </div>
+
+    <!-- 筋持久力 -->
+    <div class="eval-card">
+      <div class="eval-icon">🔋</div>
+      <div class="eval-category">② 筋持久力</div>
+      <div class="eval-test">30秒間立ち上がりテスト</div>
+      <div class="eval-output"><strong>ardi出力</strong>: 30秒間の立ち上がり回数</div>
+      <div class="eval-data"><strong>健常者データ取得済</strong>　14回/30s、19回/30s</div>
+    </div>
+
+    <!-- 筋力 -->
+    <div class="eval-card">
+      <div class="eval-icon">💪</div>
+      <div class="eval-category">③ 筋力</div>
+      <div class="eval-test">つま先立ち反復テスト</div>
+      <div class="eval-output"><strong>ardi出力</strong>: 反復動作の足圧変動・重心の揺れ</div>
+      <div class="eval-data"><strong>健常者データ取得済</strong>　重心の揺れ 11.16-13.63</div>
+    </div>
+
+    <!-- 敏捷性 -->
+    <div class="eval-card">
+      <div class="eval-icon">⚡</div>
+      <div class="eval-category">④ 敏捷性</div>
+      <div class="eval-test">10秒間足踏みテスト</div>
+      <div class="eval-output"><strong>ardi出力</strong>: 10秒間の足踏み回数・接地パターン</div>
+      <div class="eval-data"><strong>健常者データ取得済</strong>　17回/10s、19回/10s</div>
+    </div>
+
+    <!-- バランス -->
+    <div class="eval-card">
+      <div class="eval-icon">⚖️</div>
+      <div class="eval-category">⑤ バランス</div>
+      <div class="eval-test">タンデム立位保持テスト</div>
+      <div class="eval-output"><strong>ardi出力</strong>: 保持時間中の重心の揺れ（バランス指標）</div>
+      <div class="eval-data"><strong>健常者データ取得済</strong>　重心の揺れ 6.75-14.24</div>
+    </div>
+
+    <!-- 歩行能力 -->
+    <div class="eval-card walking">
+      <div class="eval-icon">🚶</div>
+      <div class="eval-category">⑥ 歩行能力</div>
+      <div class="eval-test">10m歩行テスト</div>
+      <div class="eval-output"><strong>ardi出力</strong>: 歩行速度・歩幅・歩行変動性・足圧分布</div>
+      <div class="eval-data"><strong>健常者データ取得済</strong>　speed 1.26-1.29 m/s</div>
+    </div>
+  </div>
+
+  <div style="margin-top:24px; background:#EAF1F9; padding:14px 20px; border-left:4px solid #2E75B6; font-size:10pt; line-height:1.6;">
+    <strong>▶ 補足</strong>　ardi独自の <strong>47動作OSアルゴリズム</strong> を各テストの解析エンジンに活用（47動作をそのまま使うのではなく、評価ロジックに転用）。日本版フレイル診断基準にある握力測定は別途併用。プレフレイル／フレイル群での実証検証は次フェーズで実施予定。
+  </div>
+
+  <div class="catch-box">
+    <div class="catch-title">▶ 中間報告での主張</div>
+    「<strong>ardiがフィットネス動作を計測 → AI分析 → 最適メニュー提案 → 継続意欲増</strong>」という一気通貫モデルで、高齢者のフィットネス継続を支援し、フレイル予防を実現する。<br>
+    <span style="color:#7F7F7F; font-size:11pt;">↑ 動作テスト6項目は<strong>共同設計済</strong>だったが、<strong>「評価結果 → 運動プログラム」への変換ロジック</strong>が直線的で、ここに次セクションのFB⑤が向けられることになる。</span>
+  </div>
+</section>
+
+<!-- ============ FEEDBACK セクション ============ -->
+<div class="section-bridge" style="background: #FAFAFA;">
+  <div class="bridge-arrow">▼</div>
+  <div class="bridge-text">2026年4月27日 NEDO中間報告会・5月8日 事務局より文書FB受領</div>
+</div>
+
+<section class="section feedback-section">
+  <span class="section-label">FEEDBACK</span>
+  <h2>外部専門家（作業療法士）含む審査者からの主要FB</h2>
+  <div class="h2-sub">事業性・医学的妥当性についてシビアな指摘を受領 — 特に「能力評価を運動に直結させない設計」が最大の論点に</div>
+
+  <!-- 最重要FB -->
+  <div class="fb-grid">
+    <div class="fb-card critical">
+      <div class="fb-title">
+        <span class="fb-num">FB⑤</span>能力評価をそのまま運動プログラムに直結させない設計が必要 — 最重要論点
+      </div>
+      <div class="fb-detail">
+        ユーザーニーズは「筋力向上」にあるものの、提案される運動プログラムが<strong>臨床的な安全性を十分に担保した設計</strong>となっているか確認できていない。アクティブシニア層（特に女性）では、反り腰など潜在的な身体特性を有する場合、<strong>不適切な運動が症状の顕在化を招くリスク</strong>がある。姿勢評価や運動能力の評価は能力面の把握に留まらず、<strong>筋力・関節可動域・基礎疾患等を含む機能面の分析が重要</strong>で、能力評価のみをもって運動プログラムに接続することにはリスクがある。
+      </div>
+    </div>
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB①</span>プレフレイル/フレイル定義の曖昧さ</div>
+      <div class="fb-detail">サービスの対象範囲と利用可否の判断基準を再整理する必要がある</div>
+    </div>
+
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB②</span>機能評価（筋力・ROM・既往）が不足</div>
+      <div class="fb-detail">能力評価に加え、筋力・関節可動域・既往歴等を踏まえた機能評価の導入を検討</div>
+    </div>
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB③</span>海外最新研究の取り入れ</div>
+      <div class="fb-detail">論文ベース知見の出典明確化、海外の情報も入れて最新研究のトレンドを捉える</div>
+    </div>
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB⑥</span>反り腰など潜在身体特性のリスク</div>
+      <div class="fb-detail">アクティブシニア女性の反り腰など、不適切運動が症状顕在化のリスクに</div>
+    </div>
+
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB⑦</span>臨床的安全性の担保</div>
+      <div class="fb-detail">禁忌項目・利用開始時チェック・対象者条件を明確化</div>
+    </div>
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB⑧</span>藤田医大の関与範囲が不明</div>
+      <div class="fb-detail">共同研究先である藤田医科大学の関与範囲や、医療的観点からの監修体制を整理</div>
+    </div>
+    <div class="fb-card">
+      <div class="fb-title"><span class="fb-num">FB⑨</span>長期評価視点（2年周期等）</div>
+      <div class="fb-detail">フレイル予防効果は定量評価が難しく、一定の評価スケールで2年周期など長期視点が必要</div>
+    </div>
+  </div>
+
+  <div class="catch-box">
+    <div class="catch-title">▶ FBの本質</div>
+    「<strong>計測 → AI → 提案</strong>」という直線的フローのままでは<strong>臨床的安全性が担保できず、医学的妥当性が不十分</strong>。能力評価から運動提案への直結ではなく、<strong>機能評価・リスク評価・安全フィルタを構造的に挟む設計</strong>が必要。
+  </div>
+
+  <div class="scope-out">
+    <strong>＊ スコープ外として別資料化する3論点</strong>：顧客セグメント整合性 / PoCスケジュール（2029年は遅い） / プロダクト形態（インソール/室内/両方）
+  </div>
+</section>
+
+<!-- ============ AFTER セクション ============ -->
+<div class="section-bridge" style="background: #F5F9FC;">
+  <div class="bridge-arrow" style="color:#2E75B6;">▼</div>
+  <div class="bridge-text" style="color:#2E75B6;">2026年5月25日 改修案を整理 — ここから藤田医大の先生方と一緒に詰めていきたい</div>
+</div>
+
+<section class="section after-section">
+  <span class="section-label">改修案（DRAFT）</span>
+  <h2>改修案 — 藤田医大の先生方と一緒に詰めていきたいたたき台<span class="marker">（2026年6月12日 審査書類提出に向けた現時点案）</span></h2>
+  <div class="h2-sub"><strong style="color:#1B224C;">絶賛企画中の改修案です</strong>。<strong style="color:#1B224C;">靴にインソールを履くだけ</strong>で、安全チェック → 状態の見える化 → あなたに合った運動 までを一気通貫で提供する方向性を、ここから先生方と一緒に詰めていきたい</div>
+
+  <!-- 改修案の位置付け説明 -->
+  <div style="margin-top:24px; padding:20px 28px; background:#FFFDF5; border:2px dashed #BF8F00; border-radius:6px;">
+    <div style="font-size:13pt; font-weight:bold; color:#BF8F00; margin-bottom:10px;">⚠ 本セクションの位置付け</div>
+    <div style="font-size:12pt; line-height:1.7; color:#1B224C;">
+      以下に示すのは、中間報告でいただいた指摘を踏まえて自社で整理した<strong>改修案・たたき台</strong>です。3つの判断ステップ、総合機能スコアの配点、各レベル（A/B/C/D）のプログラム内容、4段階構成の細部などは、<strong style="color:#BF8F00;">いずれも藤田医大の先生方と6月以降に一緒に詰めていきたいポイント</strong>です。<br>
+      <span style="font-size:10.5pt; color:#7F7F7F;">完成形ではなく「ここから議論を始めるための材料」としてご覧いただけますと幸いです。</span>
+    </div>
+  </div>
+
+  <!-- 変化マーク凡例 -->
+  <div style="margin-top:8px; padding:12px 20px; background:#FAFAFA; border-radius:6px; font-size:11pt;">
+    <strong style="margin-right:12px;">▶ 各ステップの変化:</strong>
+    <span class="change-tag new">✨ NEW</span> 新規追加ステップ
+    <span class="change-tag evolved">⚡ 改修</span> 中身を改修する案
+    <span class="change-tag kept">＝ 維持</span> 変化なし（既に機能していた部分）
+  </div>
+
+  <!-- アフター フロー（8ステップ：BEFOREとの変化を視覚化） -->
+  <div class="flow-container eight-steps">
+    <!-- ① 利用者 -->
+    <div class="flow-step">
+      <span class="change-tag evolved">⚡ 改修</span>
+      <div class="icon-large">👤</div>
+      <div class="step-title">① 利用者</div>
+      <div class="step-detail"><strong>対象者を明確化</strong><br>プレフレイル層を主層に、<br>能力に応じて4段階分け</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ② 安全チェック（旧スクリーニング） -->
+    <div class="flow-step">
+      <span class="change-tag evolved">⚡ 改修</span>
+      <div class="icon-large">🛡️</div>
+      <div class="step-title">② 安全チェック</div>
+      <div class="step-detail"><strong>きちんと振り分け</strong><br>既往・服薬・状態を確認<br>→ リスクの高い方は<br>医療連携へ</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ③ 歩行評価【無意識】 -->
+    <div class="flow-step">
+      <span class="change-tag kept">＝ 維持</span>
+      <div class="icon-large">🚶</div>
+      <div class="step-title">③ 歩行評価<br>【無意識】</div>
+      <div class="step-detail">インソールが日常の<br>歩き方を自動チェック<br><span style="background:#C5E0B4; padding:1px 5px; font-size:8pt;">✅ 共同設計済</span></div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ④ 運動評価【意識的】 -->
+    <div class="flow-step">
+      <span class="change-tag kept">＝ 維持</span>
+      <div class="icon-large">🏋️</div>
+      <div class="step-title">④ 運動評価<br>【意識的】</div>
+      <div class="step-detail">立ち上がり・つま先立ち・<br>足踏みなど6項目チェック<br><span style="background:#C5E0B4; padding:1px 5px; font-size:8pt;">✅ 共同設計済</span></div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑤ ardi共通アルゴリズム -->
+    <div class="flow-step">
+      <span class="change-tag kept">＝ 維持</span>
+      <div class="icon-large">⚙️</div>
+      <div class="step-title">⑤ ardi共通<br>アルゴリズム</div>
+      <div class="step-detail">動作テスト結果と<br>日常歩行データを<br>統合し<br><strong>総合機能スコア</strong>を算出</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑥ 合う運動を選ぶ ★（新規追加） -->
+    <div class="flow-step core">
+      <span class="change-tag new">✨ NEW</span>
+      <div class="icon-large">🎯</div>
+      <div class="step-title">⑥ 合う運動を選ぶ ★</div>
+      <div class="step-detail"><strong>3つの判断ステップ</strong>で<br><strong>必要な運動</strong>と<br><strong>避けるべき運動</strong>を<br>判定<br><span style="background:#FFE699; padding:1px 5px; font-size:8pt;">🔧 藤田医大と共同で構築中</span></div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑦ 個別運動プログラム（旧:運動プログラム提案） -->
+    <div class="flow-step">
+      <span class="change-tag evolved">⚡ 改修</span>
+      <img src="images/ui_fitness_dashboard.png" alt="運動プログラム+AIコーチ">
+      <div class="step-title">⑦ 個別運動<br>プログラム</div>
+      <div class="step-detail">あなた専用の12週間<br>+ AIコーチが継続サポート</div>
+    </div>
+    <div class="flow-arrow">▶</div>
+    <!-- ⑧ フレイル予防の達成（旧:継続意欲） -->
+    <div class="flow-step">
+      <span class="change-tag evolved">⚡ 改修</span>
+      <div class="icon-large">🔥</div>
+      <div class="step-title">⑧ フレイル予防<br>の達成</div>
+      <div class="step-detail"><strong>リスクなく</strong>続けられる<br>運動でフレイルを予防</div>
+    </div>
+  </div>
+
+  <!-- J-CHS 5項目とフロー対応 -->
+  <div style="margin-top:28px; padding:24px 30px; background:#FFFDF5; border:2px solid #A88A4D; border-radius:6px;">
+    <div style="font-size:13pt; font-weight:bold; color:#A88A4D; margin-bottom:14px;">▶ J-CHS 5項目はフロー②③④で取得済み ── ⑤で統合して状態分類へ</div>
+    <div style="font-size:11pt; color:#595959; line-height:1.6; margin-bottom:18px;">日本の標準フレイル診断基準である J-CHS 5項目は、ardíが普段の運用の中で自然に取得できる設計。フロー上のどのステップでどの項目を取得しているかを示す。</div>
+
+    <!-- マッピング図 -->
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr) 0.15fr 0.85fr; gap:14px; align-items:stretch;">
+      <!-- STEP ② -->
+      <div style="background:#fff; border:1.5px solid #2E75B6; border-radius:6px; padding:16px;">
+        <div style="font-size:11pt; font-weight:bold; color:#2E75B6; margin-bottom:8px;">STEP ② 安全チェック</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:10px;">問診</div>
+        <div style="font-size:10.5pt; line-height:1.7; color:#1B224C;">
+          ・<strong>① 体重減少</strong> ◎<br>
+          ・<strong>② 疲労感</strong> ◎
+        </div>
+      </div>
+      <!-- STEP ③ -->
+      <div style="background:#fff; border:1.5px solid #2E75B6; border-radius:6px; padding:16px;">
+        <div style="font-size:11pt; font-weight:bold; color:#2E75B6; margin-bottom:8px;">STEP ③ 歩行評価</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:10px;">インソール自動計測</div>
+        <div style="font-size:10.5pt; line-height:1.7; color:#1B224C;">
+          ・<strong>③ 活動量低下</strong> ◎<br>
+          <span style="font-size:9pt; color:#7F7F7F;">（歩数・歩行時間）</span><br>
+          ・<strong>④ 歩行速度低下</strong> ◎<br>
+          <span style="font-size:9pt; color:#7F7F7F;">（&lt; 1.0 m/s でフレイル該当）</span>
+        </div>
+      </div>
+      <!-- STEP ④ -->
+      <div style="background:#fff; border:1.5px solid #2E75B6; border-radius:6px; padding:16px;">
+        <div style="font-size:11pt; font-weight:bold; color:#2E75B6; margin-bottom:8px;">STEP ④ 運動評価</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:10px;">6項目テスト</div>
+        <div style="font-size:10.5pt; line-height:1.7; color:#1B224C;">
+          ・<strong>⑤ 筋力低下</strong><br>
+          <span style="font-size:9pt; color:#A88A4D;">5回立ち座り時間で握力を代替 △</span>
+        </div>
+      </div>
+      <!-- 矢印 -->
+      <div style="display:flex; align-items:center; justify-content:center; font-size:24pt; color:#C00000;">▶</div>
+      <!-- STEP ⑤ で統合 -->
+      <div style="background:#FCE4D6; border:2px solid #C00000; border-radius:6px; padding:16px;">
+        <div style="font-size:11pt; font-weight:bold; color:#C00000; margin-bottom:8px;">STEP ⑤ で統合</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:10px;">ardi共通アルゴリズム</div>
+        <div style="font-size:10.5pt; line-height:1.7; color:#1B224C;">
+          5項目を統合<br>
+          → <strong>状態分類</strong><br>
+          <span style="font-size:9pt;">健常 / プレフレイル / フレイル</span><br>
+          → STEP ⑥へ
+        </div>
+      </div>
+    </div>
+
+    <!-- 補足 -->
+    <div style="margin-top:14px; font-size:10pt; color:#7F7F7F; line-height:1.6;">
+      ※ 根拠レベル: ◎ = 確立されたエビデンス／△ = 5回立ち座りでの握力代替は妥当性を藤田医大の先生方と要検証
+    </div>
+  </div>
+
+  <!-- ardi×藤田医大 共同研究の独自価値 -->
+  <div style="margin-top:32px; padding:32px 36px; background:linear-gradient(135deg, #EAF1F9 0%, #F5F9FC 100%); border-left:5px solid #2E75B6; border-radius:4px;">
+    <div style="font-size:12pt; font-weight:bold; color:#2E75B6; letter-spacing:0.08em; margin-bottom:14px;">▶ ardi × 藤田医科大学リハビリテーション部門　共同研究の独自価値<br><span style="font-size:11pt; font-weight:normal; color:#595959;">フレイル予防に特化、ここが他のアプローチと違う</span></div>
+
+    <!-- 対比メッセージ -->
+    <div style="font-size:15pt; line-height:1.7; color:#1B224C; margin-bottom:24px; padding-bottom:20px; border-bottom:1px dashed #BFBFBF;">
+      一般的なフィットネスアプリは「運動を増やすこと」を目指す。<br>
+      本共同研究で目指すのは ── <strong style="color:#2E75B6; font-size:18pt;">フレイル予防のために、その人がリスクなく続けられる「最適な運動」を選ぶこと</strong>。
+    </div>
+
+    <!-- 特徴3点 -->
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-bottom:20px;">
+      <div style="background:#fff; padding:18px 20px; border-radius:6px; border-top:3px solid #2E75B6;">
+        <div style="font-size:11pt; color:#2E75B6; font-weight:bold; margin-bottom:8px;">特徴 ①</div>
+        <div style="font-size:13pt; font-weight:bold; color:#1B224C; margin-bottom:8px; line-height:1.4;">靴にインソールを履くだけ</div>
+        <div style="font-size:11pt; color:#595959; line-height:1.6;">フレイルの予兆となる歩行の変化を、検査室ではなく<strong>日常生活の中で</strong>連続的に把握できる装着型デバイス</div>
+      </div>
+      <div style="background:#fff; padding:18px 20px; border-radius:6px; border-top:3px solid #2E75B6;">
+        <div style="font-size:11pt; color:#2E75B6; font-weight:bold; margin-bottom:8px;">特徴 ②</div>
+        <div style="font-size:13pt; font-weight:bold; color:#1B224C; margin-bottom:8px; line-height:1.4;">運動評価6項目<br><span style="font-size:10pt; font-weight:normal; color:#7F7F7F;">藤田医大との共同設計</span></div>
+        <div style="font-size:11pt; color:#595959; line-height:1.6;">藤田医大の臨床知見をもとに共同設計した評価項目で、<strong>できることと苦手項目</strong>を見極める</div>
+      </div>
+      <div style="background:#fff; padding:18px 20px; border-radius:6px; border-top:3px solid #2E75B6;">
+        <div style="font-size:11pt; color:#2E75B6; font-weight:bold; margin-bottom:8px;">特徴 ③ ✨ NEW</div>
+        <div style="font-size:13pt; font-weight:bold; color:#1B224C; margin-bottom:8px; line-height:1.4;">3つの判断ステップ<br><span style="font-size:10pt; font-weight:normal; color:#7F7F7F;">藤田医大と共同で構築中</span></div>
+        <div style="font-size:11pt; color:#595959; line-height:1.6;">国際的なガイドラインに準拠したロジックで<strong>「必要な運動」と「避けるべき運動」</strong>を判定</div>
+      </div>
+    </div>
+
+    <!-- ファクト裏付け -->
+    <div style="background:#fff; padding:16px 22px; border-radius:6px; border-left:4px solid #548235; font-size:12pt; line-height:1.7; color:#1B224C;">
+      <strong style="color:#548235;">▶ シニア10名へのインタビュー結果（暫定）</strong>　<strong style="font-size:14pt;">90%が「靴を選ばない手軽さ」を評価</strong>（Q9: 6.4/7）、<strong style="font-size:14pt;">80%が「運動の質計測」の独自性を支持</strong>（Q10: 6.2/7）。利用意向は<strong>10名全員が肯定的</strong>（Q5: 100%）。残10名で検証継続中。
+    </div>
+
+    <!-- まとめ -->
+    <div style="margin-top:20px; font-size:13pt; line-height:1.7; color:#1B224C; text-align:center; padding:14px; background:rgba(46,117,182,0.06); border-radius:4px;">
+      フレイル予防に必要な<strong style="color:#2E75B6;">「予兆検知 → 個別最適化 → 安全な介入」</strong>を、<strong style="color:#2E75B6;">1つのデバイス × 日常装着</strong>で完結することを、本共同研究の目標としている。
+    </div>
+  </div>
+
+  <!-- ⑤ 評価指標の3軸構成 -->
+  <h2 style="margin-top:60px; font-size:24pt;">⑤ ardi共通アルゴリズムの詳細 ── 評価指標の3軸構成（J-CHS × 歩行速度 × 総合機能スコア）</h2>
+  <div class="h2-sub">用途別に3つの評価軸を組み合わせる。状態分類は <strong>J-CHS 5項目</strong>（国内標準）、介入効果モニタリングは <strong>歩行速度</strong>（毎日自動）、プログラム調整は <strong>総合機能スコア</strong>（ardí独自12点）</div>
+
+  <!-- 3軸の用途別整理 -->
+  <div style="margin-top:30px;">
+    <div style="font-size:14pt; font-weight:bold; color:#2E75B6; margin-bottom:14px;">▶ 3軸の役割分担</div>
+    <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+      <tr style="background:#D9E2F3;">
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:18%;">評価軸</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:24%;">用途</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:18%;">取得頻度</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF;">根拠</th>
+      </tr>
+      <tr style="background:#FCE4D6;">
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>① J-CHS 5項目</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">日本版フレイル診断基準</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>状態分類</strong>（健常/プレフレイル/フレイル）</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">3-6ヶ月ごと</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">Fried 2001 / Satake & Arai 2020 ◎</td>
+      </tr>
+      <tr style="background:#FFF8E1;">
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>② 歩行速度</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">インソール自動計測</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>介入効果モニタリング</strong>（変化を素早く検知）</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">毎日自動 → 週次トレンド</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">Studenski 2011 / Perera 2006（MCID 0.1 m/s）◎</td>
+      </tr>
+      <tr style="background:#EAF1F9;">
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>③ 総合機能スコア</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">ardí独自12点</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>機能評価詳細 + プログラム調整</strong>（A/B/C/D 階層判定）</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">月次〜四半期</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">WHO ICOPE 2024採用ガイドライン整合 ◎ + ardí独自重み付け △</td>
+      </tr>
+    </table>
+    <div style="margin-top:10px; font-size:10.5pt; color:#7F7F7F; line-height:1.6;">
+      ※ J-CHS は「<strong>あなたはフレイルか</strong>」の医学的判定（国内標準）、総合機能スコアは「<strong>どんな運動が必要か</strong>」の処方ロジック（ardí独自）として、補完関係で使い分け
+    </div>
+  </div>
+
+  <!-- 軸① J-CHS 5項目の取得方法 -->
+  <h3 style="margin-top:36px; font-size:18pt; color:#1B224C;">軸① J-CHS 5項目の取得方法</h3>
+  <div style="font-size:11pt; color:#595959; line-height:1.6; margin-bottom:14px;">ardíが各項目をどう取得するかを明示。状態分類（健常/プレフレイル/フレイル）の入力となる。</div>
+  <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+    <tr style="background:#D9E2F3;">
+      <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:24%;">J-CHS項目</th>
+      <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:50%;">ardí 取得方法</th>
+      <th style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; width:26%;">根拠レベル</th>
+    </tr>
+    <tr>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">体重減少</td>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">問診</td>
+      <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; color:#548235; font-weight:bold;">◎ 確立</td>
+    </tr>
+    <tr>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">疲労感</td>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">問診（主観）</td>
+      <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; color:#548235; font-weight:bold;">◎ 確立</td>
+    </tr>
+    <tr>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">活動量低下</td>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">インソール（歩数・歩行時間）</td>
+      <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; color:#548235; font-weight:bold;">◎ 確立</td>
+    </tr>
+    <tr>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">歩行速度低下</td>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">インソール自動計測（&lt; 1.0 m/s でフレイル該当）</td>
+      <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; color:#548235; font-weight:bold;">◎ 確立</td>
+    </tr>
+    <tr style="background:#FFFDF5;">
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">筋力低下（握力代替）</td>
+      <td style="padding:10px 12px; border:1px solid #BFBFBF;">5回立ち座り時間（インソール計測）</td>
+      <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; color:#A88A4D; font-weight:bold;">△ 妥当性は藤田医大と要検証</td>
+    </tr>
+  </table>
+
+  <!-- 軸③ 総合機能スコアの算出 -->
+  <h3 style="margin-top:36px; font-size:18pt; color:#1B224C;">軸③ 総合機能スコアの算出（6項目重み付けで12点満点）</h3>
+  <div style="font-size:11pt; color:#595959; line-height:1.6; margin-bottom:14px;">動作テスト6項目すべてと日常歩行データを統合。フレイル予防の臨床知見に基づき、項目ごとに重み付け配点</div>
+
+  <div style="margin-top:30px; display:grid; grid-template-columns: 1.45fr 1fr; gap:24px;">
+    <!-- 左: 6項目の配点表 -->
+    <div style="background:#EAF1F9; border:1.5px solid #2E75B6; border-radius:8px; padding:24px;">
+      <div style="font-size:14pt; font-weight:bold; color:#2E75B6; margin-bottom:14px;">▶ 6項目の重み付け配点（合計12点満点）</div>
+      <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+        <tr style="background:#D9E2F3;">
+          <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF;">評価項目</th>
+          <th style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; width:18%;">配点</th>
+          <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF;">区分</th>
+        </tr>
+        <tr style="background:#FCE4D6;">
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>① 下肢パワー</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">5回立ち上がりテスト</span></td>
+          <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#C00000;">0-3点</td>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong style="color:#C00000;">コア</strong>（フレイル予防の主軸）</td>
+        </tr>
+        <tr style="background:#FCE4D6;">
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>⑤ バランス</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">タンデム立位保持テスト</span></td>
+          <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#C00000;">0-3点</td>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong style="color:#C00000;">コア</strong>（転倒予防の主軸）</td>
+        </tr>
+        <tr style="background:#FFF8E1;">
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>⑥ 歩行能力</strong><br><span style="font-size:9.5pt; color:#BF8F00;">⭐ テストと日常歩行を統合</span></td>
+          <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#C00000;">0-3点</td>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong style="color:#C00000;">コア</strong>（移動機能の主軸）</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>② 筋持久力</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">30秒立ち上がりテスト</span></td>
+          <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#2E75B6;">0-1点</td>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;">補強（持続力の評価）</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>③ 筋力</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">つま先立ち反復テスト</span></td>
+          <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#2E75B6;">0-1点</td>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;">補強（下肢筋群の評価）</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>④ 敏捷性</strong><br><span style="font-size:9.5pt; color:#7F7F7F;">10秒足踏みテスト</span></td>
+          <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#2E75B6;">0-1点</td>
+          <td style="padding:10px 12px; border:1px solid #BFBFBF;">補強（反応・俊敏性）</td>
+        </tr>
+        <tr style="background:#1B224C; color:#fff;">
+          <td style="padding:12px; border:1px solid #BFBFBF; font-weight:bold;">合計</td>
+          <td style="padding:12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; font-size:14pt; color:#FFD966;">12点満点</td>
+          <td style="padding:12px; border:1px solid #BFBFBF; font-size:10.5pt;">コア9点 + 補強3点</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 右: 重み付けとテスト×歩行の組み合わせ -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      <div style="background:#FCE4D6; border:1.5px solid #C00000; border-radius:8px; padding:20px;">
+        <div style="font-size:13pt; font-weight:bold; color:#C00000; margin-bottom:10px;">▶ なぜコア3項目に重み付け？</div>
+        <div style="font-size:11pt; line-height:1.7; color:#1B224C;">
+          フレイル予防の臨床知見では、<strong>パワー・バランス・歩行能力</strong>が転倒・要介護移行を最も強く予測する。WHO採用の国際ガイドラインも、この3要素をコアに位置付け。<br><br>
+          残り3項目（筋持久力・筋力・敏捷性）は<strong>補強情報</strong>として、コアを多角的に裏付ける役割。
+        </div>
+      </div>
+      <div style="background:#FFF8E1; border:1.5px solid #BF8F00; border-radius:8px; padding:20px;">
+        <div style="font-size:13pt; font-weight:bold; color:#BF8F00; margin-bottom:10px;">⭐ 歩行能力はテスト×日常統合</div>
+        <div style="font-size:11pt; line-height:1.7; color:#1B224C;">
+          ・<strong>テスト時10m歩行</strong>（最大努力）<br>
+          ・<strong>日常歩行平均</strong>（普段の状態）<br>
+          の両方を統合配点。乖離が大きい場合はリスクサインとして次ステップへ。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 補強・詳細情報の使い方 -->
+  <div style="margin-top:24px; background:#F2F8EC; border-left:5px solid #548235; padding:20px 26px; border-radius:4px;">
+    <div style="font-size:13pt; font-weight:bold; color:#548235; margin-bottom:10px;">▶ スコア外データの活用</div>
+    <div style="font-size:11.5pt; line-height:1.7; color:#1B224C;">
+      <strong>歩行評価の詳細指標</strong>（両脚支持時間・歩幅のばらつき・足圧分布）は、総合機能スコアには直接含めず、<strong>Layer 2「運動メニュー組み立て」の弱項目特定</strong>に活用する。<br>
+      <span style="font-size:10pt; color:#7F7F7F;">ardiならではの細やかなデータで、その人に最適な運動を組み立てる。</span>
+    </div>
+  </div>
+
+  <!-- 事業スコープの段階性 -->
+  <div style="margin-top:36px; padding:24px 30px; background:#FFFDF5; border:2px solid #A88A4D; border-radius:6px;">
+    <div style="font-size:14pt; font-weight:bold; color:#A88A4D; margin-bottom:14px;">▶ 事業スコープ ── プレフレイル特化、健常層は現時点でスコープ外</div>
+    <div style="font-family:'Courier New', monospace; font-size:11pt; background:#fff; padding:14px 18px; border-radius:4px; margin-bottom:14px; text-align:center; line-height:2;">
+      <span style="color:#7F7F7F;">[ 健常 ]</span> ──→ <strong style="color:#548235;">プレフレイル</strong> ──→ <strong style="color:#A88A4D;">フレイル</strong> ──→ <span style="color:#7F7F7F;">要介護</span><br>
+      <span style="font-size:10pt; color:#7F7F7F;">↑ スコープ外　　　　　 ↑ ★主対象　　　　 ↑ 医療連携を密に　　 ↑ 対象外</span>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+      <tr style="background:#FFE699;">
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:18%;">区分</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:14%;">対応</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF;">理由・方針</th>
+      </tr>
+      <tr style="background:#F2F8EC;">
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>プレフレイル層</strong>（C層）</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; color:#548235; font-weight:bold;">★主対象</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">フレイル移行を防ぐ<strong>二次予防</strong>。既存の国際エビデンスに乗れる ◎。事業として最も価値が出る層</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>フレイル層</strong>（B層）</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">視野に入れる</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">安全配慮の難度が上がるため<strong>医療連携を密に</strong>する運用が前提。本資料の主検討対象はC層</td>
+      </tr>
+      <tr style="background:#F5F5F5;">
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>健常層</strong>（D層）</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; color:#7F7F7F; font-weight:bold;">現時点でスコープ外</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">健常者への<strong>一次予防</strong>はフレイル予防介入のRCTエビデンスが限定的（✗）。過剰主張を避ける観点からも、まずはプレフレイル特化で勝負し、将来検討</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>要介護</strong></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">対象外</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">医療・介護分野の領域、ardíの守備範囲外</td>
+      </tr>
+    </table>
+    <div style="margin-top:10px; font-size:10.5pt; color:#7F7F7F; line-height:1.6;">
+      ※ NEDO SBIR フェーズ1の課題「フレイル予防」に対し、エビデンスが確立しており事業価値の高い<strong>プレフレイル層に特化</strong>することで、明確なポジショニングを取る。
+    </div>
+  </div>
+
+  <!-- スコア → プログラムへの影響マッピング -->
+  <div style="margin-top:36px;">
+    <div style="font-size:14pt; font-weight:bold; color:#2E75B6; margin-bottom:14px;">▶ このスコアが何を判断し、どうプログラムに影響するか</div>
+    <div style="font-size:11.5pt; color:#595959; line-height:1.7; margin-bottom:14px;">
+      総合機能スコア（12点）は、3つの判断ステップの<strong>STEP 1「レベル判定」の入力</strong>として使い、その方の状態に応じた4階層（A/B/C/D）に振り分ける。レベルが決まると、運動プログラムの<strong>強度・頻度・各段階の長さ・準備期の重点</strong>が変わる。
+    </div>
+
+    <!-- 閾値の根拠 -->
+    <div style="margin-bottom:20px; padding:18px 24px; background:#EAF1F9; border-left:4px solid #2E75B6; border-radius:4px;">
+      <div style="font-size:12pt; font-weight:bold; color:#2E75B6; margin-bottom:10px;">▶ A/B/C/D 閾値の根拠</div>
+      <div style="font-size:11pt; line-height:1.7; color:#1B224C;">
+        以下の<strong>国際的に確立された評価体系</strong>と整合させた12点満点・4階層分類:<br>
+        ・<strong>SPPB</strong>（米国国立加齢研究所の公式評価バッテリー、フレイル判定感度 79.7% / 特異度 73.8%）と同じ12点満点構成<br>
+        ・<strong>WHOが採用する高齢者運動ガイドライン</strong>（WHO ICOPE 2024採用）が同じ閾値で4階層分類を国際標準として運用<br>
+        ・<strong>国際フレイル研究学会</strong>（ICFSR 2021）も同じ階層構造で運動推奨を整理<br>
+        <span style="font-size:10pt; color:#7F7F7F;">※ ardiのスコアは「コア9点 + 補強3点」の重み付け配点なので本物のSPPBと厳密には異なる。閾値の妥当性は藤田医大の先生方と詰めていきたい論点の一つ。</span>
+      </div>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+      <tr style="background:#D9E2F3;">
+        <th style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; width:11%;">スコア</th>
+        <th style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; width:9%;">レベル</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:20%;">対象者像</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF;">プログラムへの影響</th>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold;">0-3点</td>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#C00000; font-size:14pt;">A</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">日常生活に困難あり<br><span style="font-size:9.5pt; color:#7F7F7F;">要支援相当</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">
+          ・<strong>座位中心・支持つき</strong>で開始<br>
+          ・低強度・毎日少しずつ・1セッション10-15分<br>
+          ・<strong>準備期を長め（3-4週）</strong>に設定、可動域確保を最優先<br>
+          ・医療連携を密に
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold;">4-6点</td>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#BF8F00; font-size:14pt;">B</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">フレイル相当の<br>機能評価レベル<br><span style="font-size:9.5pt; color:#7F7F7F;">複数機能で低下が見られる</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">
+          ・<strong>立位＋支持あり</strong>から開始<br>
+          ・転倒予防を最重点、パワー要素を加える<br>
+          ・各段階2-3週・週3-4回・1セッション20-25分<br>
+          ・<strong>強化期はバランス重点</strong>
+        </td>
+      </tr>
+      <tr style="background:#FFF8E1;">
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold;">7-9点</td>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#548235; font-size:14pt;">C ★</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>プレフレイル相当の<br>機能評価レベル</strong> <span style="background:#548235; color:#fff; padding:2px 6px; font-size:9pt; border-radius:3px;">★フェーズ1 主対象</span><br><span style="font-size:9.5pt; color:#7F7F7F;">機能低下の兆候あり・予防介入の効果が最大</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">
+          ・<strong>多成分運動を継続</strong><br>
+          ・準備期1-2週→基礎期3-5週→強化期6-9週→維持期10-12週の標準構成<br>
+          ・週4-5回・1セッション30分<br>
+          ・<strong>強化期にパワー＋バランス重点</strong>、維持期に有酸素統合
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold;">10-12点</td>
+        <td style="padding:10px 12px; text-align:center; border:1px solid #BFBFBF; font-weight:bold; color:#2E75B6; font-size:14pt;">D</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">機能が保たれている方（健常） <span style="background:#7F7F7F; color:#fff; padding:2px 6px; font-size:9pt; border-radius:3px;">現時点でスコープ外</span><br><span style="font-size:9.5pt; color:#7F7F7F;">プレフレイル層への特化を優先、将来検討</span></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">
+          ・<strong>維持・予防プログラム</strong><br>
+          ・低頻度（週2-3回）・応用動作中心<br>
+          ・5要素をバランスよく組み合わせ、生活習慣として定着<br>
+          ・スコア低下の早期検知が主目的
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- スコアの変動とプログラム更新 -->
+  <div style="margin-top:24px; background:#F2F8EC; border-left:5px solid #548235; padding:18px 26px; border-radius:4px;">
+    <div style="font-size:13pt; font-weight:bold; color:#548235; margin-bottom:10px;">▶ スコアが変動した場合のプログラム更新</div>
+    <div style="font-size:11.5pt; line-height:1.7; color:#1B224C;">
+      12週後の再評価でスコアが向上した場合、<strong>次の12週は1つ上のレベルのプログラムへ自動更新</strong>。逆に低下した場合は1つ下のレベルへ戻すか、強化期を再度延長する。<br>
+      例: 田中さんが <strong>7点（C）→ 9点（C）</strong>に改善 → C層内で強化期の難度を上げる ／ <strong>7点（C）→ 10点（D）</strong>に大幅改善 → 「プレフレイル脱却」として卒業祝い、健常レベルの維持プログラムを案内（フェーズ1スコープは完了）
+    </div>
+  </div>
+
+  <!-- 弱項目→Layer 2への補正情報 -->
+  <div style="margin-top:16px; background:#EAF1F9; border-left:5px solid #2E75B6; padding:18px 26px; border-radius:4px;">
+    <div style="font-size:13pt; font-weight:bold; color:#2E75B6; margin-bottom:10px;">▶ レベル判定だけでなく、6項目のどこが弱いかも次ステップへ</div>
+    <div style="font-size:11.5pt; line-height:1.7; color:#1B224C;">
+      総合スコアでレベル（A/B/C/D）が決まった後、<strong>6項目それぞれの得点</strong>が <strong>STEP 2「運動メニュー組み立て」</strong>の入力になる。<br>
+      例: 同じC層（プレフレイル）でも、パワー弱い人 vs バランス弱い人で運動メニューの比率が変わる。
+    </div>
+  </div>
+
+  <!-- 藤田医大と詰める論点 -->
+  <div style="margin-top:18px; padding:14px 22px; background:#FFFDF5; border:1px dashed #BFBFBF; border-radius:4px; font-size:11pt; line-height:1.7; color:#595959;">
+    <strong style="color:#A88A4D;">🔧 藤田医大の先生方と詰めていく論点</strong>　各項目の配点境界値（例: 何秒で何点か）／コア3項目 9点 + 補強3項目 3点 の重み付け比率／歩行能力におけるテスト値と日常値の統合方法／A/B/C/D 各レベルのプログラム具体内容（強度・頻度・各段階の長さ）、を6/5以降ご相談予定
+  </div>
+
+  <!-- 「合う運動を選ぶ」3つの判断ステップ詳細 -->
+  <h2 style="margin-top:60px; font-size:24pt;">⑥「合う運動を選ぶ」の詳細 ── 3つの判断ステップ ✨ NEW</h2>
+  <div class="h2-sub">②安全チェック・③歩行評価・④運動評価・⑤ardi共通アルゴリズム の結果を、3つの異なる視点で順番に判断していくことで「評価から運動への直結」を避け、安全で効果的な提案を実現</div>
+
+  <div class="three-layer">
+    <div class="layer">
+      <div class="layer-num">STEP 1</div>
+      <div class="layer-title">レベル判定</div>
+      <div class="layer-question">「どの強度がちょうどいい？」</div>
+      <div class="layer-body">
+        現在の能力を <strong>4段階（A/B/C/D）</strong>に振り分け、ちょうどいい運動強度を決定。<br><br>
+        強すぎず弱すぎず、その人にあった負荷からスタートできる。
+      </div>
+      <div class="layer-source">根拠: WHOが採用する高齢者運動ガイドライン</div>
+    </div>
+    <div class="layer">
+      <div class="layer-num">STEP 2</div>
+      <div class="layer-title">運動メニュー組み立て</div>
+      <div class="layer-question">「何を優先して鍛える？」</div>
+      <div class="layer-body">
+        ④運動評価で見つけた苦手項目に応じて、運動メニューのバランスを調整。<br><br>
+        「立つ→立ち続ける→歩き続ける」という機能の順序を守って強化する。
+      </div>
+      <div class="layer-source">根拠: 国際フレイル研究学会の運動ガイドライン</div>
+    </div>
+    <div class="layer">
+      <div class="layer-num">STEP 3</div>
+      <div class="layer-title">安全フィルター</div>
+      <div class="layer-question">「避けるべき動きは？」</div>
+      <div class="layer-body">
+        <strong>既往歴・痛み・体調の自己申告 + ardíインソールのリアルタイム検知</strong>を組み合わせ、その方にとって危険な動作を運動メニューから除外する。<br><br>
+        詳細は下記「<strong>安全フィルターの3層構造</strong>」を参照。
+      </div>
+      <div class="layer-source">根拠: 高齢者の骨折予防に関する国際コンセンサス</div>
+    </div>
+  </div>
+
+  <!-- 安全フィルターの3層構造 -->
+  <h3 style="margin-top:40px; font-size:18pt; color:#1B224C;">STEP 3 安全フィルターの3層構造 ── オンボ × セッション前 × セッション中</h3>
+  <div style="font-size:11.5pt; color:#595959; line-height:1.7; margin-bottom:14px;">
+    安全配慮を「時点別の3層」に分解。<strong>セッション中のリアルタイム検知</strong>はardíインソール装着型ならではの独自価値。
+  </div>
+
+  <!-- 薬機法配慮の注記 -->
+  <div style="margin-bottom:20px; padding:14px 22px; background:#FFFDF5; border-left:4px solid #A88A4D; border-radius:4px; font-size:11pt; line-height:1.7; color:#1B224C;">
+    <strong style="color:#A88A4D;">⚠ 薬機法（SaMD）配慮のスタンス</strong><br>
+    既往歴等に基づく「自動制御」は薬機法上のSaMD（プログラム医療機器）該当リスクがあるため、ardíは<strong>「自動制御」ではなく「おすすめコース提示」</strong>の形をとる。最終的な利用判断は利用者ご自身に委ねる設計。法務的な詳細は藤田医大の先生方・法務と要確認。
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:16px;">
+
+    <!-- 層1: オンボーディング -->
+    <div style="background:#FCE4D6; border-left:5px solid #B85450; padding:20px 28px; border-radius:4px;">
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:10px;">
+        <div style="background:#B85450; color:#fff; padding:6px 14px; border-radius:4px; font-size:11pt; font-weight:bold;">層1: オンボーディング</div>
+        <div style="font-size:13pt; font-weight:bold; color:#1B224C;">既往歴・禁忌チェック → コース制御</div>
+      </div>
+      <div style="font-size:11pt; line-height:1.7; color:#1B224C;">
+        プログラム開始前に一度だけ実施。既往歴に応じて「おすすめコース」を提示。
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:10pt; margin-top:12px; background:#fff;">
+        <tr style="background:#F8CBAD;">
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF; width:35%;">既往歴・状態</th>
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF;">制御内容</th>
+        </tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">心疾患・重篤な循環器疾患</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">プログラム開始ブロック → 「医師への相談」を必須化</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">膝・股関節OA</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">深い膝屈曲・高衝撃動作を除いたコースをおすすめ</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">骨粗鬆症</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">体幹回旋・高衝撃を除いたコースをおすすめ</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">腰椎疾患</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">負荷下での体幹屈曲・回旋を除いたコースをおすすめ</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">脳血管疾患既往</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">バランス運動の難易度を下げたコースをおすすめ</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">高血圧</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">高強度・息こらえ動作を避ける注意喚起</td></tr>
+      </table>
+    </div>
+
+    <!-- 層2: セッション前 -->
+    <div style="background:#FFF8E1; border-left:5px solid #BF8F00; padding:20px 28px; border-radius:4px;">
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:10px;">
+        <div style="background:#BF8F00; color:#fff; padding:6px 14px; border-radius:4px; font-size:11pt; font-weight:bold;">層2: セッション前</div>
+        <div style="font-size:13pt; font-weight:bold; color:#1B224C;">簡易体調チェック（2問）→ メニュー制御</div>
+      </div>
+      <div style="font-size:11pt; line-height:1.7; color:#1B224C;">
+        毎回のアンケート疲れを防ぐため、<strong>2段階設計</strong>。
+      </div>
+      <div style="background:#fff; padding:12px 16px; margin-top:10px; border-radius:4px; font-size:10.5pt; line-height:1.7; color:#1B224C;">
+        <strong>毎セッション必須（2問）</strong><br>
+        ① 「今日、体に痛みはありますか？」Yes / No<br>
+        ② 「今日の体調は？」良い / 普通 / 悪い<br>
+        　↓ ①Yes または ②悪い の場合のみ詳細確認へ展開（部位・めまい・筋肉痛）<br><br>
+        <strong>週1回 フルアンケート（5項目）</strong>→ プログラム全体の調整に活用
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:10pt; margin-top:12px; background:#fff;">
+        <tr style="background:#FFE699;">
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF; width:35%;">状態</th>
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF;">制御内容</th>
+        </tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">痛みあり（詳細確認後）</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">該当部位の運動を除外、代替メニューへ</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">めまい・ふらつきあり</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">バランス運動を除外、安全優先のメニューへ</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">強い疲労感</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">全体の強度を下げた回復セッションへ切り替え</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">筋肉痛あり</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">同一筋群の運動を軽減</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">複数該当</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">セッション延期を推奨</td></tr>
+      </table>
+    </div>
+
+    <!-- 層3: セッション中リアルタイム -->
+    <div style="background:#F2F8EC; border-left:5px solid #548235; padding:20px 28px; border-radius:4px;">
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:10px;">
+        <div style="background:#548235; color:#fff; padding:6px 14px; border-radius:4px; font-size:11pt; font-weight:bold;">層3: セッション中</div>
+        <div style="font-size:13pt; font-weight:bold; color:#1B224C;">インソールによるリアルタイム検知 → 即時フィードバック</div>
+        <div style="background:#FFE699; padding:3px 10px; border-radius:3px; font-size:9.5pt; color:#7F5E00; font-weight:bold;">★ ardí独自価値</div>
+      </div>
+      <div style="font-size:11pt; line-height:1.7; color:#1B224C;">
+        ardíインソールが運動中の足圧・動作データから<strong>左右非対称性・疲労サイン</strong>を自動検出し、即時にフィードバック。検査室ではなく日常運動の中で安全配慮ができる、装着型ならではの価値。
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:10pt; margin-top:12px; background:#fff;">
+        <tr style="background:#C5E0B4;">
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF; width:30%;">検知指標</th>
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF; width:22%;">暫定閾値</th>
+          <th style="padding:8px 10px; text-align:left; border:1px solid #BFBFBF;">フィードバック内容</th>
+        </tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">左右立脚時間の非対称性</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">左右差 &gt; 15%</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">「右足にも均等に体重を乗せてください」</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">セッション後半のばらつき急増</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">対称性が10%以上悪化</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">「疲れてきています。休憩しましょう」</td></tr>
+        <tr><td style="padding:8px 10px; border:1px solid #BFBFBF;">立ち座り速度の急激な低下</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">セッション内で20%以上低下</td><td style="padding:8px 10px; border:1px solid #BFBFBF;">「今日はここで終わりにしましょう」</td></tr>
+      </table>
+      <div style="margin-top:10px; font-size:10pt; color:#7F7F7F; line-height:1.6;">
+        ※ 閾値はEBMによる確定値ではなく暫定値。藤田医大の先生方との検証が必要な領域（根拠レベル ✗）。
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑦ フレイル予防のための運動プログラム設計 -->
+  <h2 style="margin-top:60px; font-size:24pt;">⑦「個別運動プログラム」の詳細 ── フレイル予防のための運動プログラム設計</h2>
+  <div class="h2-sub">利用者の声に多い「筋力アップ」を真に受けて強度運動から入るのではなく、フレイル予防に必要な5要素を、エビデンスに基づく順序で段階的に積み上げる</div>
+
+  <!-- 上段: 必要な5要素 -->
+  <div style="margin-top:30px;">
+    <div style="font-size:14pt; font-weight:bold; color:#2E75B6; margin-bottom:14px;">▶ フレイル予防に必要な5つの運動要素</div>
+    <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:14px;">
+      <div style="background:#EAF1F9; border:1.5px solid #2E75B6; border-radius:8px; padding:16px;">
+        <div style="font-size:12pt; font-weight:bold; color:#2E75B6; margin-bottom:6px;">① 柔軟性・可動域</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:8px;">ストレッチ / モビリティ</div>
+        <div style="font-size:10pt; line-height:1.55; color:#1B224C;">筋緊張の抑制、関節可動域の改善、怪我予防</div>
+      </div>
+      <div style="background:#EAF1F9; border:1.5px solid #2E75B6; border-radius:8px; padding:16px;">
+        <div style="font-size:12pt; font-weight:bold; color:#2E75B6; margin-bottom:6px;">② 筋力・パワー</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:8px;">レジスタンス / 立ち上がり</div>
+        <div style="font-size:10pt; line-height:1.55; color:#1B224C;">立ち上がる力、転倒予防の主軸</div>
+      </div>
+      <div style="background:#EAF1F9; border:1.5px solid #2E75B6; border-radius:8px; padding:16px;">
+        <div style="font-size:12pt; font-weight:bold; color:#2E75B6; margin-bottom:6px;">③ バランス</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:8px;">静的 / 動的バランス</div>
+        <div style="font-size:10pt; line-height:1.55; color:#1B224C;">立位の安定、転倒予防</div>
+      </div>
+      <div style="background:#EAF1F9; border:1.5px solid #2E75B6; border-radius:8px; padding:16px;">
+        <div style="font-size:12pt; font-weight:bold; color:#2E75B6; margin-bottom:6px;">④ 持久力</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:8px;">歩行 / 軽度有酸素</div>
+        <div style="font-size:10pt; line-height:1.55; color:#1B224C;">歩き続ける力、循環機能維持</div>
+      </div>
+      <div style="background:#EAF1F9; border:1.5px solid #2E75B6; border-radius:8px; padding:16px;">
+        <div style="font-size:12pt; font-weight:bold; color:#2E75B6; margin-bottom:6px;">⑤ 動作の質</div>
+        <div style="font-size:9.5pt; color:#7F7F7F; margin-bottom:8px;">動作パターン / 姿勢調整</div>
+        <div style="font-size:10pt; line-height:1.55; color:#1B224C;">効率的に体を使う、誤動作の防止</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中段: 4段階構成 -->
+  <div style="margin-top:36px;">
+    <div style="font-size:14pt; font-weight:bold; color:#2E75B6; margin-bottom:14px;">▶ 12週プログラムの段階構成 ── 順序にもエビデンスがある</div>
+    <div style="display:grid; grid-template-columns: 1fr 16px 1fr 16px 1fr 16px 1fr; gap:0; align-items:stretch;">
+      <!-- 準備期 -->
+      <div style="background:#F2F8EC; border:2px solid #548235; border-radius:8px; padding:18px;">
+        <div style="background:#548235; color:#fff; padding:4px 10px; font-size:10pt; font-weight:bold; display:inline-block; border-radius:4px; margin-bottom:8px;">1-2週</div>
+        <div style="font-size:14pt; font-weight:bold; color:#548235; margin-bottom:8px;">準備期</div>
+        <div style="font-size:11pt; line-height:1.6; color:#1B224C; margin-bottom:8px;"><strong>① 柔軟性・可動域</strong>を整える</div>
+        <div style="font-size:10pt; color:#595959; line-height:1.6;">全身ストレッチ・関節可動域の確認・姿勢調整・呼吸法</div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; font-size:18pt; color:#548235;">▶</div>
+      <!-- 基礎期 -->
+      <div style="background:#F2F8EC; border:2px solid #548235; border-radius:8px; padding:18px;">
+        <div style="background:#548235; color:#fff; padding:4px 10px; font-size:10pt; font-weight:bold; display:inline-block; border-radius:4px; margin-bottom:8px;">3-5週</div>
+        <div style="font-size:14pt; font-weight:bold; color:#548235; margin-bottom:8px;">基礎期</div>
+        <div style="font-size:11pt; line-height:1.6; color:#1B224C; margin-bottom:8px;"><strong>⑤ 動作の質</strong> + <strong>② 基礎筋力</strong></div>
+        <div style="font-size:10pt; color:#595959; line-height:1.6;">自重・低負荷の基礎動作で、動作パターンを整える</div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; font-size:18pt; color:#548235;">▶</div>
+      <!-- 強化期 -->
+      <div style="background:#F2F8EC; border:2px solid #548235; border-radius:8px; padding:18px;">
+        <div style="background:#548235; color:#fff; padding:4px 10px; font-size:10pt; font-weight:bold; display:inline-block; border-radius:4px; margin-bottom:8px;">6-9週</div>
+        <div style="font-size:14pt; font-weight:bold; color:#548235; margin-bottom:8px;">強化期</div>
+        <div style="font-size:11pt; line-height:1.6; color:#1B224C; margin-bottom:8px;"><strong>② パワー</strong> + <strong>③ バランス</strong></div>
+        <div style="font-size:10pt; color:#595959; line-height:1.6;">弱項目に応じた中強度の重点強化</div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; font-size:18pt; color:#548235;">▶</div>
+      <!-- 維持期 -->
+      <div style="background:#F2F8EC; border:2px solid #548235; border-radius:8px; padding:18px;">
+        <div style="background:#548235; color:#fff; padding:4px 10px; font-size:10pt; font-weight:bold; display:inline-block; border-radius:4px; margin-bottom:8px;">10-12週</div>
+        <div style="font-size:14pt; font-weight:bold; color:#548235; margin-bottom:8px;">維持期</div>
+        <div style="font-size:11pt; line-height:1.6; color:#1B224C; margin-bottom:8px;">全要素統合 + <strong>④ 持久力</strong></div>
+        <div style="font-size:10pt; color:#595959; line-height:1.6;">5要素を組み合わせて習慣化、歩行時間も延ばす</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下段: 順序のエビデンス -->
+  <div style="margin-top:36px;">
+    <div style="font-size:14pt; font-weight:bold; color:#2E75B6; margin-bottom:14px;">▶ この順序にあるエビデンス</div>
+    <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+      <tr style="background:#D9E2F3;">
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:18%;">段階</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF; width:42%;">なぜこの順番か</th>
+        <th style="padding:10px 12px; text-align:left; border:1px solid #BFBFBF;">エビデンス</th>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>準備期が最初</strong></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">関節可動域が狭い・筋緊張がある状態で強度運動を行うと、痛みや怪我のリスクが高まる。柔軟性・可動域を先に整えることで、後の動作の質が上がる</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">WHO高齢者運動ガイドライン（reversible progression: 段階的進行原則）／米国スポーツ医学会のウォームアップ推奨</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>動作の質が2番目</strong></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">誤った動作パターンのまま負荷を上げると、悪いフォームを強化してしまう。自重で動作を整えてから負荷を加える</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">運動学習理論（神経筋協調性→筋出力の順）／FMS（Functional Movement Screen）の知見</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>パワー・バランス重点</strong></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">基礎が整った段階で、フレイル予防の主軸要素に集中する。<strong>高齢者では筋力よりパワーが先に低下</strong>するため、パワー優先が効果的</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">El Hadouchi 2022 メタ解析（パワー>筋力, SMD 0.99）／国際フレイル研究学会のシーケンス原理「立つ→立ち続ける→歩き続ける」の機能階層</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;"><strong>持久力は最後</strong></td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF;">基礎機能とバランスが整ってから歩行時間を延ばす方が、安全に持久力を高められる。継続習慣化のためにも維持期に置く</td>
+        <td style="padding:10px 12px; border:1px solid #BFBFBF; font-size:10pt;">WHO 2020 高齢者運動ガイドライン（バランスを有酸素より先に確保することを強推奨）</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 段階移行の判断 + 藤田医大議論ポイント -->
+  <div style="margin-top:24px; display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+    <div style="background:#F2F8EC; border-left:5px solid #548235; padding:18px 24px; border-radius:4px;">
+      <div style="font-size:12pt; font-weight:bold; color:#548235; margin-bottom:8px;">▶ 段階移行の判断基準</div>
+      <div style="font-size:10.5pt; line-height:1.7; color:#1B224C;">
+        各段階で<strong>痛み・疲労感の自己申告チェック</strong>を実施。問題なければ次段階へ、違和感あれば前段階に戻すか強度を下げる（リバーシブル進行）。<br>
+        AIコーチが日々のフィードバックを反映し、無理のない移行を自動で提案。
+      </div>
+    </div>
+    <div style="background:#FFFDF5; border:1px dashed #BFBFBF; padding:18px 24px; border-radius:4px;">
+      <div style="font-size:12pt; font-weight:bold; color:#A88A4D; margin-bottom:8px;">🔧 藤田医大の先生方と詰めていく論点</div>
+      <div style="font-size:10.5pt; line-height:1.7; color:#595959;">
+        各段階の長さ（1-2週、3-5週などの境界）／移行判断の客観的基準／各期で推奨する具体的種目／個別差への対応（フレイル度合いによる調整）、を6/5以降ご相談予定
+      </div>
+    </div>
+  </div>
+
+  <!-- 利用者ニーズへの応答 -->
+  <div style="margin-top:24px; background:#1B224C; color:#fff; padding:22px 28px; border-radius:6px;">
+    <div style="font-size:13pt; color:#FFD966; font-weight:bold; margin-bottom:10px;">▶ 利用者の「筋力アップしたい」というニーズへの応答</div>
+    <div style="font-size:12pt; line-height:1.7;">
+      利用者が望む「筋力アップ」を否定しない。しかし<strong style="color:#FFD966;">いきなり強度運動から入ると、痛みや怪我のリスクがある</strong>。<br>
+      ardiが提案するのは、<strong style="color:#FFD966;">5つの要素を必要な順序で積み上げる丁寧なプロセス</strong>。結果として、最も効果的かつ安全に筋力・パワーが向上する。
+    </div>
+  </div>
+
+  <!-- AFTER UIギャラリー -->
+  <div class="image-gallery" style="margin-top: 40px;">
+    <div class="img-card">
+      <img src="images/ui_fitness_test.png" alt="運動評価">
+      <div class="img-caption">運動評価（6項目テスト）</div>
+    </div>
+    <div class="img-card">
+      <img src="images/ui_stride_length.png" alt="歩行特徴">
+      <div class="img-caption">歩行特徴の見える化</div>
+    </div>
+    <div class="img-card">
+      <img src="images/ui_walking_dashboard.png" alt="可視化">
+      <div class="img-caption">毎日の歩きを記録</div>
+    </div>
+    <div class="img-card">
+      <img src="images/ui_exercise_detail.png" alt="個別エクササイズ">
+      <div class="img-caption">あなた専用のエクササイズ</div>
+    </div>
+  </div>
+
+  <div class="catch-box">
+    <div class="catch-title">▶ v2 で達成したこと</div>
+    中間報告での指摘事項のうち<strong>7論点を本資料のロジック整理で構造的に解決</strong>。「測ったらすぐ運動を提案」する単純な流れではなく、<strong>安全チェック → 状態の見える化 → あなたに合う運動を選ぶ → 個別プログラム提供</strong> の順序を踏むことで、リスクなくフレイル予防に取り組める設計に。藤田医大との<strong>共同開発体制</strong>を全段階で明示。
+  </div>
+</section>
+
+<!-- ============ ケーススタディセクション ============ -->
+<section class="section case-section">
+  <span class="section-label" style="background:#2E75B6; color:#fff;">CASE STUDY</span>
+  <h2>実際にどう動くか — 田中さん（72歳・女性）のケース</h2>
+  <div class="h2-sub">中間報告FBで強化したロジックが、具体的にどう動き、フレイル予防に繋がるのかを1人の利用者の物語で示す（仮想ケース）</div>
+
+  <!-- ペルソナカード -->
+  <div class="persona-card">
+    <div class="persona-icon">👵</div>
+    <div class="persona-info">
+      <h3>田中 みつ子 さん</h3>
+      <div class="persona-attr">
+        <strong>72歳・女性・一人暮らし</strong><br>
+        既往歴: 高血圧（管理中）<br>
+        運動習慣: 日常の散歩・買い物での歩行はある（走る・ジムなどの本格運動はなし）<br>
+        身長 156cm / 体重 53kg
+      </div>
+    </div>
+    <div class="persona-issue">
+      <div class="issue-title">⚠ 健康への不安</div>
+      最近、家の中でつまづくことが増えた。階段を昇ると息が切れる。歩くのが少し遅くなった気がする。フレイルやサルコペニアという言葉を耳にして気になっている。
+    </div>
+  </div>
+
+  <!-- 8ステップ タイムライン -->
+  <div class="case-timeline">
+
+    <!-- ① 利用者プロファイル取得 -->
+    <div class="case-step is-evolved">
+      <div class="step-num-area">
+        <span class="step-emoji">👤</span>
+        <div class="step-no">STEP ①</div>
+      </div>
+      <div class="step-content">
+        <h4>利用者プロファイル取得 <span class="change-tag evolved">⚡ 改修</span></h4>
+        <div class="step-action">アプリで基本属性（年齢・性別・身長・体重・利用目的）を入力。「健康への不安」「フレイル予防」が利用目的に。</div>
+        <div class="step-data">
+          <strong>取得情報</strong>: 72歳女性 / プレフレイル疑いとして仮分類 / 主層対象として登録
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 安全チェック -->
+    <div class="case-step is-evolved">
+      <div class="step-num-area">
+        <span class="step-emoji">🛡️</span>
+        <div class="step-no">STEP ②</div>
+      </div>
+      <div class="step-content">
+        <h4>安全チェック（オンボーディング当日・約5分） <span class="change-tag evolved">⚡ 改修</span></h4>
+        <div class="step-action">アプリで質問票に回答。既往歴・服薬・運動できる状態かを確認 → リスク層を判定して進路を決定。</div>
+        <div class="step-data">
+          <strong>質問票の回答</strong><br>
+          ・基本チェックリスト 25項目: <span class="data-result">5点</span>（4-7点でプレフレイル疑い）<br>
+          ・心血管系既往: 高血圧のみ（管理下）／ 重篤な疾患なし<br>
+          ・骨折歴: なし<br>
+          ・簡易動作: 片足立ち10秒可能 ／ 階段昇降可能 ／ つまづき週1-2回<br><br>
+          <strong>J-CHS 5項目のうち問診で取得（軸①）</strong><br>
+          ・<strong>① 体重減少</strong>: なし<br>
+          ・<strong>② 疲労感</strong>: ここ2週間でやや感じる <span class="data-result">該当 ◯</span><br>
+          <span style="font-size:10pt; color:#7F7F7F;">残り3項目（③活動量・④歩行速度・⑤筋力）は STEP ③④ でインソール計測により取得</span>
+        </div>
+        <div class="step-judgment">▶ 判定: 【中リスク - プレフレイル疑い】 → ardi詳細評価へ進む（高リスクの場合は医療連携へ誘導）</div>
+      </div>
+    </div>
+
+    <!-- ③ 歩行評価 -->
+    <div class="case-step is-kept">
+      <div class="step-num-area">
+        <span class="step-emoji">🚶</span>
+        <div class="step-no">STEP ③</div>
+      </div>
+      <div class="step-content">
+        <h4>歩行評価【無意識】（1週間 日常装着で自動取得） <span class="change-tag kept">＝ 維持</span></h4>
+        <div class="step-action">普段の靴にardiインソールを入れて1週間生活。買い物・通院・散歩など日常の歩きが自動でデータ化される。</div>
+        <div class="step-data">
+          <strong>1週間の歩行データ</strong><br>
+          ・歩行速度: 平均 <span class="data-result">0.95 m/s</span>（基準1.0未満 → やや低下）<br>
+          ・両脚支持時間: やや延長傾向（バランス不安定の兆候）<br>
+          ・歩幅のばらつき: 4.2%（やや高め → 転倒予測の指標）<br>
+          ・足圧分布: 左右の偏りなし・前後バランス標準（参考情報）
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ 運動評価 -->
+    <div class="case-step is-kept">
+      <div class="step-num-area">
+        <span class="step-emoji">🏋️</span>
+        <div class="step-no">STEP ④</div>
+      </div>
+      <div class="step-content">
+        <h4>運動評価【意識的】（オンボから1週間後・15分） <span class="change-tag kept">＝ 維持</span></h4>
+        <div class="step-action">藤田医大と共同設計済の6項目テストを自宅で実施。アプリの動画ガイドに従って安全に。</div>
+        <div class="step-data">
+          <strong>6項目テスト結果</strong><br>
+          ・パワー（5回立ち上がり）: <span class="data-result">18秒</span>（やや遅い）<br>
+          ・筋持久力（30秒立ち上がり）: 11回（標準下限）<br>
+          ・筋力（つま先立ち反復）: 重心の揺れがやや大きい<br>
+          ・敏捷性（10秒足踏み）: 14回（標準下限）<br>
+          ・バランス（タンデム立位）: <span class="data-result">12秒</span>（やや短い）<br>
+          ・歩行能力（10m歩行）: 0.95 m/s
+        </div>
+        <div class="step-judgment">▶ 弱項目特定: 【パワー】と【バランス】が特に低い</div>
+      </div>
+    </div>
+
+    <!-- ⑤ ardi共通アルゴリズム -->
+    <div class="case-step is-kept">
+      <div class="step-num-area">
+        <span class="step-emoji">⚙️</span>
+        <div class="step-no">STEP ⑤</div>
+      </div>
+      <div class="step-content">
+        <h4>ardi共通アルゴリズム（自動・即時） <span class="change-tag kept">＝ 維持</span></h4>
+        <div class="step-action">歩行データ + 運動評価データ + J-CHS問診を統合し、3軸（J-CHS判定・歩行速度・総合機能スコア）で田中さんの状態を整理。</div>
+        <div class="step-data">
+          <strong>3軸統合結果</strong><br>
+          ・<strong>軸① J-CHS判定</strong>: 該当2項目（②疲労感・④歩行速度低下）→ <span class="data-result">プレフレイル相当</span><br>
+          <span style="font-size:10pt; color:#7F7F7F;">　該当なし: ①体重減少・③活動量（歩数十分）・⑤筋力（5回立ち座り18秒は境界）</span><br>
+          ・<strong>軸② 歩行速度</strong>: 0.95 m/s（&lt; 1.0 m/s でフレイル該当）／日常歩行平均と大きな乖離なし<br>
+          ・<strong>軸③ 総合機能スコア</strong>: <span class="data-result">7点 / 12点満点</span> → C層（プレフレイル相当の機能評価レベル）<br>
+          ・転倒リスク: 中程度
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑥ 合う運動を選ぶ ★ -->
+    <div class="case-step is-new">
+      <div class="step-num-area">
+        <span class="step-emoji">🎯</span>
+        <div class="step-no">STEP ⑥</div>
+      </div>
+      <div class="step-content">
+        <h4>合う運動を選ぶ — 3つの判断ステップ ★ <span class="change-tag new">✨ NEW</span></h4>
+        <div class="step-action">⑤の結果を3つの異なる視点で順番に判定し、田中さんに最適化された運動メニューを提案。判定ロジックは藤田医大と共同で構築中。</div>
+        <div class="step-data">
+          <strong>STEP 1: レベル判定</strong>「どの強度がちょうどいい？」<br>
+          総合機能スコア 7点 → 【C: プレフレイル層】 → 中強度プログラムが基本<br><br>
+          <strong>STEP 2: 運動メニュー組み立て</strong>「何を優先して鍛える？」<br>
+          弱項目 = パワー・バランス → <span class="data-result">パワー優先 + バランス強化型</span>に種目構成<br><br>
+          <strong>STEP 3: 安全フィルター</strong>「避けるべき動きは？」<br>
+          既往歴（骨折歴なし・関節疾患なし）+ 高血圧（管理下）→ <span class="data-result">過度な負荷や急激な体位変化を伴う動作を除外</span>
+        </div>
+        <div class="step-judgment">▶ 田中さんに「必要な運動」と「避けるべき運動」が確定</div>
+      </div>
+    </div>
+
+    <!-- ⑦ 個別運動プログラム（4段階構成） -->
+    <div class="case-step is-evolved">
+      <div class="step-num-area">
+        <span class="step-emoji">📊</span>
+        <div class="step-no">STEP ⑦</div>
+      </div>
+      <div class="step-content">
+        <h4>個別12週運動プログラム + AIコーチ <span class="change-tag evolved">⚡ 改修</span></h4>
+        <div class="step-action">田中さん専用のメニューが、フレイル予防に必要な5要素を段階的に積み上げる形でアプリに配信される。動画ガイドとAIコーチが日々サポート。</div>
+        <div class="step-data">
+          <strong>田中さん専用12週プログラム（週5回・各約30分）</strong><br><br>
+          <strong style="color:#548235;">【1-2週 準備期】</strong>① 柔軟性・可動域<br>
+          ・全身ストレッチ（足首・股関節・肩）／姿勢調整・呼吸法<br>
+          ・椅子に座って深呼吸・骨盤周りの可動域確保<br><br>
+          <strong style="color:#548235;">【3-5週 基礎期】</strong>⑤ 動作の質 + ② 基礎筋力<br>
+          ・椅子立ち座り（ゆっくり）: 5回×1セット<br>
+          ・支え付きタンデム立位（10秒）<br>
+          ・歩行15分（自分のペース）<br><br>
+          <strong style="color:#548235;">【6-9週 強化期】</strong>② パワー + ③ バランス（弱項目重点）<br>
+          ・椅子立ち座り（標準速度）: 8回×2セット<br>
+          ・支えなしタンデム立位（20秒）→ 片足立位<br>
+          ・歩行20-30分（中強度）<br><br>
+          <strong style="color:#548235;">【10-12週 維持期】</strong>全要素統合 + ④ 持久力<br>
+          ・椅子立ち座り（高速）: 10回×2セット<br>
+          ・片足立位 + デュアルタスク<br>
+          ・歩行30分継続／全身ストレッチも継続<br><br>
+          <strong style="color:#1B224C;">★ リスク管理3層が常時稼働</strong><br>
+          ・<strong>層1（オンボ済）</strong>: STEP②の既往歴・高血圧管理下を踏まえ、<span style="color:#B85450;">過度な負荷や急な体位変化を伴う動作は使わない</span><br>
+          ・<strong>層2（セッション前）</strong>: 各セッション前に痛み・体調を2問で確認。問題あれば代替メニューへ／違和感あれば前段階に戻す<br>
+          ・<strong>層3（セッション中・ardí独自）</strong>: ardíインソールが左右非対称性（&gt;15%）・疲労サインをリアルタイム検知し、AIコーチが声かけ・自動調整
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑧ フレイル予防の達成 -->
+    <div class="case-step is-evolved">
+      <div class="step-num-area">
+        <span class="step-emoji">🔥</span>
+        <div class="step-no">STEP ⑧</div>
+      </div>
+      <div class="step-content">
+        <h4>12週継続 → 再評価 → フレイル予防の達成 <span class="change-tag evolved">⚡ 改修</span></h4>
+        <div class="step-action">12週後にSTEP③④を再実施し、3軸すべてで変化を評価。ardiが自動レポート。</div>
+        <div class="step-data">
+          <strong>3軸での12週後再評価</strong><br>
+          ・<strong>軸① J-CHS判定</strong>: 該当2項目 → <span class="data-result">該当0項目（健常へ）</span><br>
+          ・<strong>軸② 歩行速度</strong>: 0.95 → 1.05 m/s（<span class="data-result">+0.1 m/s = MCID達成</span>、毎日自動取得の週次トレンドでも上昇傾向）<br>
+          ・<strong>軸③ 総合機能スコア</strong>: 7点 → <span class="data-result">9点</span>（C層内で改善、強化期の難度UPへ）<br>
+          → プレフレイル → 健常へ「卒業」
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12週後の結果ハイライト -->
+  <div class="case-result">
+    <h3>★ 12週後の結果</h3>
+    <div class="result-sub">田中さんの状態が プレフレイル → 健常に改善</div>
+    <div class="result-metrics">
+      <div class="result-metric">
+        <div class="metric-label">歩行速度（軸②）</div>
+        <div class="metric-value">0.95<span class="metric-arrow">→</span>1.05 m/s</div>
+        <div style="font-size:9.5pt; color:#FFD966; margin-top:4px;">+0.1 m/s = MCID※達成</div>
+      </div>
+      <div class="result-metric">
+        <div class="metric-label">J-CHS判定（軸①）</div>
+        <div class="metric-value" style="font-size:13pt;">該当2項目<span class="metric-arrow">→</span>0項目</div>
+        <div style="font-size:9.5pt; color:#FFD966; margin-top:4px;">プレフレイル → 健常</div>
+      </div>
+      <div class="result-metric">
+        <div class="metric-label">総合機能スコア（軸③）</div>
+        <div class="metric-value">7<span class="metric-arrow">→</span>9 点</div>
+        <div style="font-size:9.5pt; color:#FFD966; margin-top:4px;">C層内で改善</div>
+      </div>
+      <div class="result-metric">
+        <div class="metric-label">5回立ち上がり</div>
+        <div class="metric-value">18<span class="metric-arrow">→</span>14 秒</div>
+      </div>
+      <div class="result-metric">
+        <div class="metric-label">タンデム立位</div>
+        <div class="metric-value">12<span class="metric-arrow">→</span>20 秒</div>
+      </div>
+    </div>
+    <div class="result-quote">
+      「最近つまづくことが減りました。階段を昇るのも前より楽です。これからも続けたいです。」<br>
+      <span style="font-size:11pt; opacity:0.7;">— 田中さん（介入12週後インタビュー想定）</span>
+    </div>
+    <div style="margin-top:14px; font-size:10pt; color:#BFBFBF; line-height:1.6;">
+      ※ MCID = Minimal Clinically Important Difference（臨床的に意味のある最小変化量）。歩行速度の MCID は 0.1 m/s（Perera et al. 2006）。田中さんはちょうど MCID を達成しており、生存予測・転倒予測などの観点で意味のある改善とされる。
+    </div>
+  </div>
+
+  <!-- 補足: このケースが示すこと -->
+  <div style="margin-top:32px; padding:22px 30px; background:#FAFAFA; border-left:4px solid #2E75B6; font-size:13pt; line-height:1.8;">
+    <strong style="color:#2E75B6; font-size:14pt;">▶ このケースが示すこと</strong><br>
+    1. <strong>安全チェック → 評価 → 3つの判断ステップ → 個別プログラム</strong> が一気通貫で動作する<br>
+    2. <strong>「必要な運動」だけでなく「避けるべき運動」も明確に</strong>提示できる（前屈系を除外）<br>
+    3. <strong>12週でプレフレイル→健常への改善</strong>が、外部RCT研究の効果と整合的に発現<br>
+    4. <strong>藤田医大との共同設計と国際的なガイドラインへの準拠</strong>により、医学的妥当性を担保していく
+  </div>
+
+  <p class="note" style="margin-top:14px; font-size:9.5pt; color:#7F7F7F;">
+    ※ 田中さんのケースは、ardiの想定ユースケース・国際RCT研究の効果サイズ・ardi健常者データから構成した<strong>仮想ケース</strong>。実際の効果は、フェーズ2でのPoC・効果検証で実証予定。数値は12週マルチコンポーネント介入のメタ解析結果と整合させた参考値。
+  </p>
+</section>
+
+<!-- ============ 比較表セクション ============ -->
+<section class="comparison-section">
+  <div style="max-width: 1280px; margin: 0 auto; padding: 0 40px;">
+    <span class="section-label" style="background:#FFD966; color:#1B224C;">VS</span>
+    <h2 style="font-size:26pt; margin-bottom:8px;">Before / After 比較</h2>
+    <div style="font-size:12pt; color:#BFBFBF; margin-bottom:30px;">何が変わったかを1表で</div>
+
+    <table class="comparison-table">
+      <tr>
+        <th style="width: 18%;">観点</th>
+        <th class="before-col" style="width: 38%;">▶ BEFORE（中間報告時点）</th>
+        <th class="after-col" style="width: 44%;">▶ AFTER（v2、3層モデル組込）</th>
+      </tr>
+      <tr>
+        <td class="aspect">安全チェック</td>
+        <td class="before-cell">明示的なフローとして示せていなかった</td>
+        <td class="after-cell"><strong>きちんと振り分けの手順を明示</strong> — 既往歴・服薬・運動できる状態を確認。リスクの高い方は医療連携へ誘導</td>
+      </tr>
+      <tr>
+        <td class="aspect">対象者の定義</td>
+        <td class="before-cell">対象の切り分けが明示されていなかった</td>
+        <td class="after-cell"><strong>主層をプレフレイル層に明確化</strong>。能力レベルに応じて4段階に振り分け</td>
+      </tr>
+      <tr>
+        <td class="aspect">運動の選び方</td>
+        <td class="before-cell">評価から運動への繋がりが不透明（カスタマイズ手順が示せていなかった）</td>
+        <td class="after-cell"><strong>3つの判断ステップ</strong>（レベル判定 / メニュー組立 / 安全フィルター）を通して<strong>必要な運動</strong>と<strong>避けるべき運動</strong>を判定する手順を明示</td>
+      </tr>
+      <tr>
+        <td class="aspect">安全性の担保</td>
+        <td class="before-cell">配慮自体は実施していたが、外部に示せる手順として整理されていなかった</td>
+        <td class="after-cell"><strong>既往歴・自己申告</strong>に応じて危険な動作を除外する手順を明示。介入中も体調変化に応じて調整・医療連携</td>
+      </tr>
+      <tr>
+        <td class="aspect">エビデンス基盤</td>
+        <td class="before-cell">国内の文献中心</td>
+        <td class="after-cell">国際的に認められた<strong>3つの公式ガイドライン</strong>に準拠 — <strong>WHO採用の高齢者運動ガイドライン</strong>／<strong>国際フレイル研究学会の運動ガイドライン</strong>／<strong>骨折予防の国際コンセンサス</strong></td>
+      </tr>
+      <tr>
+        <td class="aspect">効果の測り方</td>
+        <td class="before-cell">短期しか測らない</td>
+        <td class="after-cell"><strong>短期(3-6ヶ月) / 中期(1-2年) / 長期(2-5年)</strong>の3段階で効果を継続的に検証</td>
+      </tr>
+      <tr>
+        <td class="aspect">藤田医大の関与</td>
+        <td class="before-cell">体制図に記載のみ</td>
+        <td class="after-cell">全段階で<strong>役割分担を明示</strong>。運動評価6項目は<strong>すでに共同設計済</strong>。判定の細部は<strong>自社で叩き台を作成、藤田医大の先生方と共に完成版へ磨き上げ中</strong></td>
+      </tr>
+      <tr>
+        <td class="aspect">中間FBへの回答</td>
+        <td class="before-cell">評価と運動の繋ぎ方を明示できていなかった</td>
+        <td class="after-cell"><strong>3つの判断ステップを順に通すことで、評価から運動への繋がりを構造的に明示</strong></td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 次のアクション ============ -->
+<section class="next-section">
+  <div style="max-width: 1280px; margin: 0 auto;">
+    <span class="section-label" style="background:#2E75B6; color:#fff;">NEXT</span>
+    <h2 style="font-size:26pt; margin-bottom:8px;">これからの動き</h2>
+    <div class="h2-sub">v2構築完了 → 藤田医大共有 → 審査書類提出 → プレゼン審査</div>
+
+    <div class="next-grid">
+      <div class="next-card">
+        <div class="next-date">2026年6月5日（金）</div>
+        <div class="next-title">藤田医大へ v2 共有</div>
+        <div class="next-detail">v2資料を藤田医大の先生方にご共有させていただき、判定の細部4箇所（レベル分けの線引き・運動メニュー組立ルール・避けるべき動作のリスト・介入中の中止基準）について<strong>医学的観点からのご意見・ご助言</strong>を伺わせていただく</div>
+      </div>
+      <div class="next-card">
+        <div class="next-date">2026年6月12日（金）正午</div>
+        <div class="next-title">ステージゲート審査書類提出</div>
+        <div class="next-detail">藤田医大の先生方からいただいたご意見を反映した完成版を提出。顧客セグメント・実証スケジュール・プロダクト形態は<strong>別資料</strong>で並列提示</div>
+      </div>
+      <div class="next-card">
+        <div class="next-date">2026年7-8月</div>
+        <div class="next-title">プレゼン審査</div>
+        <div class="next-detail">藤田医大ご担当の先生方に<strong>ご同席をお願いしたい</strong>。判定ロジックの医学的な妥当性、共同設計の経緯、介入の安全性について先生方からご説明いただけますと有難い</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ フッター ============ -->
+<div class="page-footer">
+  <div>株式会社フリックフィット ／ 共同研究先：藤田医科大学 リハビリテーション部門</div>
+  <div style="margin-top:8px; opacity:0.7;">NEDO SBIR推進プログラム 2025年度 ｜ 研究開発課題1-A（フレイル予防）</div>
+</div>
+
+</body>
+</html>
